@@ -1,0 +1,61 @@
+:root { color-scheme: dark; --card: #1a1d22; --line: #2c313a; --ink: #e8eaed; --muted: #9aa1ac; --blue: #4a8fe3; --orange: #e0944a; --purple: #a386dc; }
+* { box-sizing: border-box; min-width: 0; }
+html { background: #000; scroll-padding-top: 12px; }
+body { margin: 0; color: var(--ink); font: 16px/1.45 Inter, -apple-system, system-ui, sans-serif; }
+main { max-width: 640px; margin: 0 auto; display: grid; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+h1 { margin: 0; font-size: 30px; line-height: 1.15; overflow-wrap: anywhere; }
+h2 { margin: 0; font-size: 17px; display: flex; justify-content: space-between; gap: 12px; }
+h2::first-letter { text-transform: uppercase; }
+h2 .muted { font-weight: 400; font-size: 15px; }
+p, ul, ol, dl { margin: 0; }
+a { color: var(--blue); }
+.muted { color: var(--muted); }
+.warn, em { color: var(--orange); font-style: normal; }
+.warn:empty { display: none; }
+small { font-size: 13px; }
+button, input { font: inherit; color: inherit; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); padding: 8px 14px; }
+button { cursor: pointer; }
+button:disabled { opacity: .6; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.primary { background: #0a66c2; border-color: #0a66c2; color: #fff; font-weight: 600; }
+header { display: flex; justify-content: space-between; align-items: center; }
+.card { background: var(--card); border-radius: 14px; padding: 14px; display: grid; gap: 10px; }
+.card button { background: #242932; }
+.card .primary { background: #0a66c2; }
+.free { padding-block: 9px; background: #101216; }
+.free h2 { font-size: 15px; color: var(--muted); }
+ol { padding-left: 20px; }
+.week { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.week button { font-size: 24px; line-height: 1; width: 48px; }
+.week div { text-align: center; display: grid; }
+.strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.strip a { display: grid; justify-items: center; padding: 6px 0; border-radius: 10px; background: #101216; border: 1px solid transparent; color: var(--muted); text-decoration: none; font-size: 13px; }
+.strip b { font-size: 18px; color: var(--ink); }
+.strip .swim { background: #12304f; color: #b7d3f5; }
+.strip .gym { background: #2b2342; color: #d2c3f3; }
+.strip .today { border-color: var(--blue); }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; width: 100%; border: 0; border-left: 4px solid var(--purple); }
+.row.swim { border-left-color: var(--blue); }
+.what { display: grid; overflow-wrap: anywhere; }
+.what small { color: var(--muted); }
+.amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.facts div { background: var(--card); border-radius: 12px; padding: 10px 12px; }
+dt { color: var(--muted); font-size: 13px; }
+dd { margin: 0; font-size: 20px; font-weight: 600; }
+svg { width: 100%; height: auto; display: block; }
+polyline { fill: none; stroke: #e36464; stroke-width: 1.5; stroke-linejoin: round; }
+.axis { display: flex; justify-content: space-between; font-size: 13px; }
+.zone { display: grid; grid-template-columns: 28px 1fr 58px; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }
+.zone span:last-child { text-align: right; }
+.track { background: var(--line); height: 10px; border-radius: 5px; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--blue); }
+ul { list-style: none; padding: 0; }
+li { overflow-wrap: anywhere; }
+ul li { padding: 9px 0; border-top: 1px solid var(--line); display: grid; gap: 2px; }
+ul li:first-child { border-top: 0; }
+ul .lap { grid-template-columns: 1fr 1fr auto; }
+code, pre { font: 13px/1.45 ui-monospace, Menlo, monospace; color: var(--muted); }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 10px 0 0; }
+summary { cursor: pointer; min-height: 28px; }
+#app > div:empty { display: none; }
