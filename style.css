@@ -96,3 +96,6 @@ h2:has(button) { align-items: center; }
 ul .record { grid-template-columns: 1fr auto 72px; column-gap: 12px; align-items: center; }
 .record small { grid-area: 2 / 1 / 3 / 3; }
 .record button { grid-area: 1 / 3 / 3 / 4; padding: 0; color: var(--muted); font-size: 14px; }
+.row.other { border-left-color: var(--muted); }
+.strip .other { background: #242932; color: var(--ink); }
+.card .tabs button:not([aria-pressed=true]) { background: #242932; }

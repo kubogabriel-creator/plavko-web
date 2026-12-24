@@ -57,6 +57,11 @@ export class IntervalsClient {
     await this.#request(path, { method: 'PUT', body: { description: text } });
   }
 
+  /** Opraví druh hotového tréningu, napríklad na `Swim`. */
+  setType(training, type) {
+    return this.#request(activityPath(training.activity.id), { method: 'PUT', body: { type } });
+  }
+
   /** Vytvorí hotovú aktivitu, alebo tréning naplánovaný v kalendári. */
   async create({ planned, type, name, start, seconds, meters, text }) {
     const body = {
@@ -118,27 +123,41 @@ export class IntervalsClient {
 
 const FIELDS = [
   'id', 'start_date_local', 'type', 'name', 'description', 'distance', 'moving_time', 'average_heartrate',
-  'max_heartrate', 'icu_hr_zone_times', 'icu_rpe', 'feel', 'paired_event_id', 'external_id',
+  'max_heartrate', 'icu_hr_zone_times', 'icu_rpe', 'feel', 'paired_event_id', 'external_id', 'pool_length',
 ].join(',');
 
 const activityPath = (id) => `activity/${encodeURIComponent(id)}`;
 const eventPath = (id) => `athlete/0/events/${encodeURIComponent(id)}`;
 
-const GYM = ['WeightTraining', 'Workout', 'Crossfit', 'Yoga', 'Pilates', 'HighIntensityIntervalTraining'];
+const GYM = ['WeightTraining', 'Crossfit', 'Yoga', 'Pilates', 'HighIntensityIntervalTraining'];
 
 function kindOf(type) {
   if (type === 'Swim' || type === 'OpenWaterSwim') return 'swim';
+  if (type === 'Workout') return 'other'; // hodinky neposlali presný druh
   return GYM.includes(type) ? 'gym' : 'cardio';
+}
+
+/** Tréning bez presného druhu je plávanie, keď má dĺžku bazéna alebo zapísané série. */
+function activityKind(activity) {
+  const kind = kindOf(activity.type);
+  if (kind !== 'other') return kind;
+  const swims = activity.pool_length > 0 || parseWorkout(activity.description ?? '').sets.length > 0;
+  return swims ? 'swim' : kind;
 }
 
 /** Spojí aktivity s plánom. Zápis sérií berie z aktivity, a ak je prázdny, z plánu. */
 export function mergeTrainings(activities, events) {
   const unused = [...events];
-  const slot = (item) => item.start_date_local.slice(0, 10) + kindOf(item.type);
+  // Rozbor popisu je pomalý, preto sa druh a deň každej položky určí len raz.
+  const kinds = new Map([...activities, ...events].map((item) => [item, activityKind(item)]));
+  const slots = new Map([...kinds].map(([item, kind]) => [item, item.start_date_local.slice(0, 10) + kind]));
+  const perSlot = new Map();
+  for (const activity of activities) perSlot.set(slots.get(activity), (perSlot.get(slots.get(activity)) ?? 0) + 1);
 
   const build = (activity, event) => {
     const main = activity ?? event;
-    const kind = kindOf(main.type);
+    let kind = kinds.get(main);
+    if (kind === 'other' && event) kind = kinds.get(event);
     const text = activity?.description?.trim() || event?.description?.trim() || '';
     const workout = kind === 'swim' && text ? parseWorkout(text) : null;
     const distance = activity?.distance > 0 ? Math.round(activity.distance) : workout?.meters ?? 0;
@@ -158,9 +177,9 @@ export function mergeTrainings(activities, events) {
     let index = unused.findIndex((event) => event.id === activity.paired_event_id);
     if (index < 0) {
       // Bez spárovania priradíme plán len vtedy, keď je v daný deň jednoznačný.
-      const plans = unused.filter((event) => slot(event) === slot(activity));
-      const sameDay = activities.filter((other) => slot(other) === slot(activity));
-      if (plans.length === 1 && sameDay.length === 1) index = unused.indexOf(plans[0]);
+      const slot = slots.get(activity);
+      const plans = unused.filter((event) => slots.get(event) === slot);
+      if (plans.length === 1 && perSlot.get(slot) === 1) index = unused.indexOf(plans[0]);
     }
     return build(activity, index < 0 ? null : unused.splice(index, 1)[0]);
   });
