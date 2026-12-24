@@ -1,12 +1,14 @@
 // Súhrn za týždeň, mesiac alebo rok na bielom papieri A4.
-import { fromKey, hours, km, longDate, shortDate, weekday } from './dates.js';
+import { dayKey, fromKey, hours, km, longDate, shortDate, weekday } from './dates.js';
+import { disciplineName } from './disciplines.js';
 import { LOCALE, tr } from './i18n.js';
 import { STROKES, describeSet } from './parser.js';
+import { PRIORITIES, programOf, raceDates } from './races.js';
 import { formatTime } from './records.js';
 import { GEAR, percent } from './stats.js';
 
 const [LEFT, RIGHT, TOP, BOTTOM] = [16, 194, 18, 280]; // mm
-const [INK, GRAY, BLUE, PURPLE, LIGHT] = ['#16191d', '#626a75', '#0a66c2', '#7a5bbd', '#c3c9d1'];
+const [INK, GRAY, BLUE, PURPLE, LIGHT, ORANGE] = ['#16191d', '#626a75', '#0a66c2', '#7a5bbd', '#c3c9d1', '#b45309'];
 const TITLES = { week: tr('Týždenný súhrn'), month: tr('Mesačný súhrn'), year: tr('Ročný súhrn') };
 
 async function font(name) {
@@ -18,7 +20,7 @@ async function font(name) {
 }
 
 /** `parts` hovorí, čo má súhrn obsahovať; kľúče sú v PDF_PARTS. */
-export async function buildPdf({ range, result, records, name, parts }) {
+export async function buildPdf({ range, result, races, records, name, parts }) {
   const [regular, bold] = await Promise.all([font('Regular'), font('Bold'), import('./vendor/jspdf.umd.min.js')]);
   const doc = new globalThis.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
   for (const [style, data] of [['normal', regular], ['bold', bold]]) {
@@ -64,6 +66,28 @@ export async function buildPdf({ range, result, records, name, parts }) {
     style(14, INK, 'bold'); doc.text(facts[i][1], LEFT + offset, y + 5, { baseline: 'top' });
   });
   y += 13;
+
+  if (parts.races && races.length) {
+    heading(tr('Preteky'));
+    for (const race of races) {
+      const program = programOf(race).filter(({ disciplines }) => disciplines.length);
+      room(14 + program.length * 5);
+      const top = y;
+      const page = doc.getCurrentPageInfo().pageNumber;
+      style(12, ORANGE, 'bold'); text(race.name, LEFT + 5);
+      style(9.5, GRAY); text([raceDates(race), PRIORITIES[race.priority], race.text].filter(Boolean).join(' · '), LEFT + 5);
+      for (const { day, disciplines } of program) {
+        const date = fromKey(day);
+        style(10, INK, 'bold');
+        room(lineHeight());
+        doc.text(clean(`${weekday(date, 'short')} ${shortDate(date)}`), LEFT + 5, y, { baseline: 'top' });
+        style(10); text(disciplines.map(disciplineName).join(', '), LEFT + 30);
+      }
+      // Oranžový pruh vľavo odlíši preteky od tréningov.
+      if (doc.getCurrentPageInfo().pageNumber === page) doc.setFillColor(ORANGE).rect(LEFT, top, 1.4, y - top, 'F');
+      y += 3;
+    }
+  }
 
   if (parts.chart) {
     heading(tr('Objem (km)'), 60);
@@ -114,10 +138,20 @@ export async function buildPdf({ range, result, records, name, parts }) {
 
   if (parts.workouts) {
     heading(tr('Tréningy'));
-    if (!items.length) { style(10, GRAY); text(tr('V tomto období nie sú žiadne tréningy.')); }
-    for (const training of items) {
+    if (!items.length && !races.length) { style(10, GRAY); text(tr('V tomto období nie sú žiadne tréningy.')); }
+    const [first, last] = [dayKey(range.start), dayKey(range.end)];
+    const raceDays = (parts.races ? races : []).flatMap((race) => programOf(race).map((item) => ({ ...item, race })))
+      .filter(({ day }) => day >= first && day <= last);
+    // Deň pretekov je v zozname pred tréningami toho istého dňa.
+    for (const training of [...raceDays, ...items].sort((a, b) => a.day.localeCompare(b.day))) {
       room(18);
       y += 2;
+      if (training.race) {
+        style(10.5, ORANGE, 'bold');
+        text(`${weekday(fromKey(training.day), 'short')} ${shortDate(fromKey(training.day))}  ${tr('Preteky')}: ${training.race.name}`);
+        style(9); text(training.disciplines.map(disciplineName).join(', '), LEFT + 4);
+        continue;
+      }
       const date = fromKey(training.day);
       const { activity, workout } = training;
       const amount = [

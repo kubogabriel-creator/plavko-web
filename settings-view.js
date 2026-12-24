@@ -70,7 +70,7 @@ function backupCard() {
   });
   const share = () => shareFile(new File([createBackup()], `Plavko-zaloha-${dayKey(new Date())}.txt`, { type: 'text/plain' }));
   return h('section', { class: 'card' }, h('h2', {}, tr('Záloha')),
-    h('p', { class: 'muted' }, tr('Rekordy, zóny a nastavenia preneseš na druhé zariadenie. Tréningy sú v Intervals.icu a API kľúč v zálohe nie je.')),
+    h('p', { class: 'muted' }, tr('Preteky, rekordy, zóny a nastavenia preneseš na druhé zariadenie. Tréningy sú v Intervals.icu a API kľúč v zálohe nie je.')),
     h('button', { onclick: share }, tr('Uložiť alebo poslať zálohu')),
     h('label', { class: 'button', for: 's-backup' }, tr('Obnoviť zo zálohy'), picker), status);
 }

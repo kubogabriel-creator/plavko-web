@@ -1,32 +1,37 @@
-import { dayKey } from './dates.js';
+import { dayKey, daysBetween, fromKey, shortDate, weekday } from './dates.js';
+import { dateRange } from './date-range.js';
+import { DISCIPLINES, disciplineName } from './disciplines.js';
 import { tr } from './i18n.js';
-import { PRIORITIES, countdown, mainRace, raceDates, upcoming } from './races.js';
-import { confirmButton, h, run, tabs } from './ui.js';
+import { MAX_DAYS, removeRace, saveRace } from './races-store.js';
+import { PRIORITIES, countdown, mainRace, programOf, raceDates, upcoming } from './races.js';
+import { confirmButton, h, tabs } from './ui.js';
 
-/** Kalendár pretekov nad rekordmi. `load()` vráti preteky, `client` ich zapisuje, `changed()` zahodí staré. */
-export function raceCalendar({ client, load, changed }) {
+/** Kalendár pretekov nad rekordmi. `load()` vráti preteky uložené v zariadení. */
+export function raceCalendar({ load }) {
   const box = h('div', { class: 'stack' }, h('p', { class: 'muted', role: 'status' }, tr('Načítavam…')));
   const draw = async () => {
-    try {
-      const races = await load();
-      box.replaceChildren(...overview(races, (race) => box.replaceChildren(raceForm({
-        client, race, onclose: draw, onsaved: () => { changed(); draw(); },
-      }))));
-    } catch (error) {
-      box.replaceChildren(h('div', { class: 'card' }, h('p', { class: 'warn', role: 'alert' }, error.message),
-        h('button', { onclick: draw }, tr('Skúsiť znova'))));
-    }
+    const races = await load();
+    box.replaceChildren(...overview(races, (race) => {
+      box.replaceChildren(raceForm(race, draw));
+      box.scrollIntoView({ block: 'start' });
+    }));
   };
   draw();
   return box;
 }
+
+const programList = (race) => {
+  const days = programOf(race).filter(({ disciplines }) => disciplines.length);
+  return days.length > 0 && h('span', { class: 'program' }, days.map(({ day, disciplines }) => h('small', {},
+    `${weekday(fromKey(day), 'short')} ${shortDate(fromKey(day))}: ${disciplines.map(disciplineName).join(', ')}`)));
+};
 
 function overview(races, edit) {
   const next = upcoming(races);
   const past = races.filter((race) => !next.includes(race)).reverse();
   const main = mainRace(races);
   const row = (race) => h('li', {}, h('button', { class: 'race', onclick: () => edit(race) },
-    h('span', { class: 'what' }, h('b', {}, race.name), h('small', {}, `${raceDates(race)} · ${PRIORITIES[race.priority]}`)),
+    h('span', { class: 'what' }, h('b', {}, race.name), h('small', {}, `${raceDates(race)} · ${PRIORITIES[race.priority]}`), programList(race)),
     h('span', { class: 'amount' }, countdown(race))));
   return [
     main && h('section', { class: 'card countdown' },
@@ -39,36 +44,76 @@ function overview(races, edit) {
   ].filter(Boolean);
 }
 
-function raceForm({ client, race, onclose, onsaved }) {
-  const draft = race ? { ...race } : { name: '', day: dayKey(new Date()), endDay: '', priority: 'B', text: '' };
+function raceForm(race, onclose) {
+  const today = dayKey(new Date());
+  const draft = race ? structuredClone(race) : { name: '', day: today, endDay: today, priority: 'B', text: '', program: [] };
   const field = (label, name, props) => {
     const input = h('input', { id: `race-${name}`, ...props });
     input.value = draft[name];
     input.addEventListener('input', () => { draft[name] = input.value; });
     return h('label', { for: input.id }, label, input);
   };
-  const status = h('p', { class: 'warn', role: 'alert' });
+
   const priority = h('div');
   const drawPriority = () => priority.replaceChildren(tabs(tr('Dôležitosť'), PRIORITIES, draft.priority, (value) => {
     draft.priority = value;
     drawPriority();
   }));
+
+  const dates = h('h2');
+  const program = h('div', { class: 'form' });
+  const drawDays = () => {
+    dates.textContent = `${tr('Termín')}: ${raceDates(draft)}`;
+    program.replaceChildren(...programOf(draft).map(({ day, disciplines }, i) => dayCard(day, disciplines, (chosen) => {
+      while (draft.program.length < i) draft.program.push([]);
+      draft.program[i] = chosen;
+    })));
+  };
   drawPriority();
-  const submit = h('button', { class: 'primary' }, tr('Uložiť do Intervals.icu'));
+  drawDays();
+
   const form = h('form', { class: 'form' },
     field(tr('Názov'), 'name', { required: true, maxlength: 100 }),
-    h('div', { class: 'pair' }, field(tr('Od'), 'day', { type: 'date', required: true }), field(tr('Do (nepovinné)'), 'endDay', { type: 'date' })),
-    priority, field(tr('Miesto alebo poznámka'), 'text', { maxlength: 300 }), status, submit,
-    race?.own && confirmButton(tr('Zmazať preteky'), tr('Naozaj zmazať?'), (button) =>
-      run(button, status, async () => { await client.removeRace(race); onsaved(); })),
+    dates,
+    dateRange({ day: draft.day, endDay: draft.endDay, maxDays: MAX_DAYS, onchange: (day, endDay) => { Object.assign(draft, { day, endDay }); drawDays(); } }),
+    priority, field(tr('Miesto alebo poznámka'), 'text', { maxlength: 300 }),
+    h('h2', {}, tr('Disciplíny')), program,
+    h('button', { class: 'primary' }, tr('Uložiť preteky')),
+    race && confirmButton(tr('Zmazať preteky'), tr('Naozaj zmazať?'), () => { removeRace(race.id); onclose(); }),
     h('button', { type: 'button', onclick: onclose }, tr('Zrušiť')));
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    run(submit, status, async () => {
-      if (draft.endDay && draft.endDay < draft.day) throw new Error(tr('Koniec pretekov je skôr ako začiatok.'));
-      await client.saveRace(draft);
-      onsaved();
-    });
+    const days = daysBetween(fromKey(draft.day), fromKey(draft.endDay)) + 1;
+    saveRace({ ...draft, name: draft.name.trim() || tr('Preteky'), program: draft.program.slice(0, days) });
+    onclose();
   });
   return h('section', { class: 'card' }, h('h2', {}, race ? tr('Upraviť preteky') : tr('Nové preteky')), form);
+}
+
+/** Jeden deň pretekov: vybrané disciplíny a rozbaľovací zoznam na výber. */
+function dayCard(day, disciplines, onchange) {
+  let chosen = [...disciplines];
+  const list = h('p', { role: 'status' });
+  const buttons = [];
+  const paint = () => {
+    list.textContent = chosen.map(disciplineName).join(', ') || tr('Zatiaľ bez disciplíny');
+    list.className = chosen.length ? '' : 'muted';
+    for (const [key, button] of buttons) button.setAttribute('aria-pressed', String(chosen.includes(key)));
+  };
+  const toggle = (key) => {
+    chosen = chosen.includes(key) ? chosen.filter((other) => other !== key) : [...chosen, key];
+    onchange(chosen);
+    paint();
+  };
+  const groups = Object.entries(DISCIPLINES).flatMap(([group, items]) => [h('h3', {}, group), h('div', { class: 'chips' },
+    Object.entries(items).map(([key, name]) => {
+      const button = h('button', { type: 'button', 'aria-label': name, onclick: () => toggle(key) },
+        name.replace(` ${group}`, '')); // štýl je už v nadpise skupiny
+      buttons.push([key, button]);
+      return button;
+    }))]);
+  paint();
+  return h('section', { class: 'race-day' },
+    h('h2', {}, `${weekday(fromKey(day), 'long')} ${shortDate(fromKey(day))}`), list,
+    h('details', {}, h('summary', {}, tr('Vybrať disciplíny')), groups));
 }

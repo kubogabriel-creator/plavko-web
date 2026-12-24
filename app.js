@@ -1,4 +1,5 @@
 import { addDays, dayKey, fromKey, kilograms, km, shortDate, startOfWeek, weekday } from './dates.js';
+import { disciplineName } from './disciplines.js';
 import { clearDraft, copyForm, draftOf, getDraft, newDraft, showEditor } from './editor.js';
 import { exerciseLink } from './exercise-view.js';
 import { formatSet, parseGym } from './gym.js';
@@ -7,7 +8,8 @@ import { LOCALE, language, tr } from './i18n.js';
 import { IntervalsClient } from './intervals.js';
 import { describeSet, formatDuration } from './parser.js';
 import { raceCalendar } from './races-view.js';
-import { countdown, mainRace, raceToRefresh } from './races.js';
+import { getRaces, importRaces } from './races-store.js';
+import { countdown, mainRace, programOf, raceToRefresh, racesBetween } from './races.js';
 import { getRecords, recordsLoadedOn, showRecords } from './records-view.js';
 import { applyLook } from './settings.js';
 import { showSettings } from './settings-view.js';
@@ -41,13 +43,13 @@ const nav = (current) => tabBar({
 const openRecords = (message = '', openImport = false) => {
   leaveWeek();
   showRecords({
-    nav: nav('Rekordy'), message, openImport, calendar: raceCalendar({ client, load: loadRaces, changed: () => { racesLoaded = null; } }),
+    nav: nav('Rekordy'), message, openImport, calendar: raceCalendar({ load: loadRaces }),
   });
 };
 const openStats = () => {
   leaveWeek();
   showStats({
-    history, weights: (start, end) => client.weights(dayKey(start), dayKey(end)), records: getRecords, athlete: athleteName(), nav: nav('Štatistiky'),
+    history, races: getRaces, weights: (start, end) => client.weights(dayKey(start), dayKey(end)), records: getRecords, athlete: athleteName(), nav: nav('Štatistiky'),
     onerror: (error) => error.invalidKey && (showConnect(error.message), true),
   });
 };
@@ -72,20 +74,11 @@ async function history(wanted) {
   return loaded.flat();
 }
 
-/** Preteky od minulého roka po budúcu sezónu. */
-let racesLoaded = null;
-function loadRaces() {
-  if (!racesLoaded) {
-    const today = new Date();
-    racesLoaded = client.races(dayKey(addDays(today, -365)), dayKey(addDays(today, 730)));
-    racesLoaded.catch(() => { racesLoaded = null; });
-  }
-  return racesLoaded;
-}
-
-function clearCaches() {
-  years.clear();
-  racesLoaded = null;
+/** Preteky zo zariadenia. Prvýkrát prevezme aj tie, čo staršia verzia uložila do Intervals.icu. */
+async function loadRaces() {
+  const today = new Date();
+  await importRaces(() => client.races(dayKey(addDays(today, -365)), dayKey(addDays(today, 730)))).catch(() => {});
+  return getRaces();
 }
 
 function openEditor(draft, training) {
@@ -98,7 +91,7 @@ function openEditor(draft, training) {
 
 /** Po zápise zahodí staré dáta a otvorí týždeň so zmeneným dňom. */
 function changed(day) {
-  clearCaches();
+  years.clear();
   monday = startOfWeek(fromKey(day));
   trainings = [];
   weights = null;
@@ -158,7 +151,7 @@ function disconnect() {
   localStorage.removeItem(NAME);
   client = null;
   trainings = [];
-  clearCaches();
+  years.clear();
   clearDraft();
   request++;
   showConnect();
@@ -177,7 +170,7 @@ async function loadWeek() {
     const [first, last] = [dayKey(monday), dayKey(addDays(monday, 6))];
     // Váha a preteky sú doplnok, ich výpadok nesmie skryť tréningy.
     const loaded = await Promise.all([
-      client.trainings(first, last), client.weights(first, last).catch(() => null), loadRaces().catch(() => []),
+      client.trainings(first, last), client.weights(first, last).catch(() => null), loadRaces(),
     ]);
     if (current !== request) return;
     [trainings, weights, races] = loaded;
@@ -234,13 +227,14 @@ function renderWeek({ loading = false, error = '' } = {}) {
         && h('span', { class: 'muted' }, tr('voľno')), weights && key <= today && key !== weightDay && weightButton(key)),
       key === weightDay && weightForm(key),
       racesOn(key).map((race) => h('button', { class: 'row race-row', onclick: () => openRecords() },
-        h('span', { class: 'what' }, h('b', {}, race.name), h('small', {}, tr('Preteky'))), h('span', { class: 'amount' }, '🏁'))),
+        h('span', { class: 'what' }, h('b', {}, race.name), h('small', {}, programOn(race, key) || tr('Preteky'))), h('span', { class: 'amount' }, '🏁'))),
       items.map(trainingRow))),
     nav('Tréningy'),
   );
 }
 
-const racesOn = (day) => races.filter((race) => race.day <= day && day <= race.endDay);
+const racesOn = (day) => racesBetween(races, day, day);
+const programOn = (race, day) => programOf(race).find((item) => item.day === day).disciplines.map(disciplineName).join(', ');
 
 function raceBanner() {
   const race = mainRace(races);
@@ -392,7 +386,7 @@ function ratingCard(activity) {
       try {
         await client.rate(activity.id, { [field]: value });
         activity[field] = value;
-        clearCaches();
+        years.clear();
       } catch (error) {
         status.textContent = tr('Neuložené: {0}', error.message);
       }
@@ -451,7 +445,7 @@ function intervalList(intervals) {
 // Po návrate do appky z pozadia načíta nové tréningy, ak je otvorený týždeň.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !client) return;
-  clearCaches();
+  years.clear();
   if (root.querySelector('.strip') && !weightDay) loadWeek();
 });
 

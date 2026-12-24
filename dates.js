@@ -26,6 +26,8 @@ export function hours(seconds) {
 const dot = language === 'en' ? '' : '.'; // „1.“ po slovensky, „1“ po anglicky
 const MONTHS = ['Január', 'Február', 'Marec', 'Apríl', 'Máj', 'Jún', 'Júl', 'August', 'September', 'Október', 'November', 'December'].map((name) => tr(name));
 
+export const monthTitle = (date) => `${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+
 /**
  * Obdobie `week`, `month` alebo `year`, v ktorom je `date`. `end` je posledný deň vrátane,
  * `bars` sú stĺpce grafu a `lastYear` posunie deň do rovnakého obdobia vlani.
@@ -55,7 +57,7 @@ export function period(type, date) {
       bars.push({ start: day, end: last, label: `${day.getDate()}${dot}–${last.getDate()}${dot}` });
       day = addDays(last, 1);
     }
-    return { type, start, end, title: `${MONTHS[date.getMonth()]} ${year}`, bars, lastYear };
+    return { type, start, end, title: monthTitle(start), bars, lastYear };
   }
   return {
     type, start: new Date(year, 0, 1), end: new Date(year, 11, 31), title: String(year), lastYear,

@@ -1,5 +1,6 @@
 // Nastavenia appky a záloha údajov, ktoré nie sú v Intervals.icu.
 import { tr } from './i18n.js';
+import { getRaces, mergeRaces } from './races-store.js';
 import { mergeRecords } from './records.js';
 import { load, save } from './storage.js';
 
@@ -9,7 +10,7 @@ const [RECORDS, ZONES, PROFILE, LANGUAGE] = ['plavko.records', 'plavko.zones', '
 export const THEMES = { dark: tr('Tmavý'), light: tr('Svetlý') };
 export const TEXT_SIZES = { normal: tr('Normálne'), large: tr('Väčšie'), huge: tr('Najväčšie') };
 export const PDF_PARTS = {
-  chart: tr('Graf objemu'), strokes: tr('Štýly'), gear: tr('Pomôcky a nohy'), records: tr('Osobné rekordy'),
+  races: tr('Preteky'), chart: tr('Graf objemu'), strokes: tr('Štýly'), gear: tr('Pomôcky a nohy'), records: tr('Osobné rekordy'),
   workouts: tr('Zoznam tréningov'), sets: tr('Série a cviky v tréningoch'),
 };
 
@@ -37,7 +38,7 @@ export function applyLook() {
 
 /** Text zálohy. API kľúč v nej zámerne nie je. */
 export const createBackup = () => JSON.stringify({
-  plavko: 1, records: load(RECORDS, []), zones: load(ZONES, null), swimrankings: load(PROFILE, ''),
+  plavko: 1, records: load(RECORDS, []), races: getRaces(), zones: load(ZONES, null), swimrankings: load(PROFILE, ''),
   language: load(LANGUAGE, 'sk'), settings: getSettings(),
 }, null, 1);
 
@@ -48,6 +49,7 @@ export function restoreBackup(text) {
   if (backup?.plavko !== 1 || !Array.isArray(backup.records)) throw new Error(tr('Toto nie je záloha z Plavka.'));
   const records = backup.records.filter(isRecord);
   save(RECORDS, mergeRecords(load(RECORDS, []), records));
+  mergeRaces(backup.races);
   if (areZones(backup.zones)) save(ZONES, { max: backup.zones.max, lows: backup.zones.lows });
   if (/^\d{1,12}$/.test(backup.swimrankings)) save(PROFILE, backup.swimrankings);
   if (['sk', 'en'].includes(backup.language)) save(LANGUAGE, backup.language);
