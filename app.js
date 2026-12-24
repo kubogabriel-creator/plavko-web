@@ -10,7 +10,7 @@ import { back, confirmButton, h, root, run, show, tabBar, tabs } from './ui.js';
 const KEY = 'plavko.apiKey';
 const NAME = 'plavko.athleteName';
 const FEEL = ['', 'výborný', 'dobrý', 'normálny', 'slabý', 'veľmi slabý']; // v Intervals.icu je 1 najlepší
-const KIND = { swim: 'Plávanie', gym: 'Gym', cardio: 'Kardio', other: 'Druh neurčený' };
+const KIND = { swim: 'Plávanie', gym: 'Gym', cardio: 'Kardio' };
 const TYPES = { swim: 'Swim', gym: 'WeightTraining', cardio: 'Other' }; // čo sa zapíše do Intervals.icu
 
 let client = null;
@@ -172,7 +172,7 @@ function renderWeek({ loading = false, error = '' } = {}) {
         h('span', { class: 'muted', role: 'status' }, summary)),
       h('button', { 'aria-label': 'Nasledujúci týždeň', onclick: () => moveWeek(1) }, '›')),
     h('div', { class: 'strip' }, days.map(({ date, items, meters, key }) => {
-      const kind = !items.length ? '' : items.some((t) => t.kind === 'swim') ? 'swim' : items.every((t) => t.kind === 'other') ? 'other' : 'gym';
+      const kind = !items.length ? '' : items.some((t) => t.kind === 'swim') ? 'swim' : 'gym';
       return h('a', { href: `#d-${key}`, class: `${kind}${key === today ? ' today' : ''}` },
         h('span', {}, weekday(date, 'short')), h('b', {}, String(date.getDate())),
         h('span', {}, meters ? km(meters) : '\u00a0'));
@@ -239,7 +239,6 @@ function showTraining(training) {
       training.planned ? 'naplánované' : training.time].join(' · ')),
     facts.length && h('dl', { class: 'facts' }, facts.map(([name, value]) =>
       h('div', {}, h('dt', {}, name), h('dd', {}, value)))),
-    training.kind === 'other' && kindCard(training),
     chart, zones(activity?.icu_hr_zone_times ?? []), workout && setList(workout), gym?.exercises.length > 0 && gymList(gym),
     h('button', { onclick: () => openEditor(draftOf(training), training) },
       training.kind === 'swim' ? 'Upraviť série' : training.kind === 'gym' ? 'Upraviť cviky' : 'Upraviť poznámku'),
@@ -249,7 +248,7 @@ function showTraining(training) {
     }, 'Označiť ako hotový'),
     training.own && confirmButton('Zmazať tréning', 'Naozaj zmazať?', (button) =>
       run(button, status, async () => { await client.remove(training); changed(training.day); })),
-    activity && training.kind !== 'other' && h('details', { class: 'card' }, h('summary', {}, 'Zmeniť druh tréningu'), kindTabs(training)),
+    activity && h('details', { class: 'card' }, h('summary', {}, 'Zmeniť druh tréningu'), kindTabs(training)),
     watch, status,
     training.text && h('details', { class: 'card' }, h('summary', {}, 'Pôvodný popis'), h('pre', {}, training.text)),
   );
@@ -264,9 +263,6 @@ function showTraining(training) {
     if (intervals.length) watch.replaceChildren(intervalList(intervals));
   }).catch(fail);
 }
-
-const kindCard = (training) => h('section', { class: 'card' }, h('h2', {}, 'Čo to bolo?'),
-  h('p', { class: 'muted' }, 'Intervals.icu tu nemá presný druh. Vyber ho a Plavko ho tam opraví.'), kindTabs(training));
 
 function kindTabs(training) {
   const status = h('p', { class: 'warn', role: 'alert' });

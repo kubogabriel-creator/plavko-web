@@ -1,4 +1,5 @@
 // Číta a zapisuje tréningy v Intervals.icu osobným API kľúčom.
+import { parseGym } from './gym.js';
 import { parseWorkout } from './parser.js';
 
 export class IntervalsError extends Error {
@@ -123,7 +124,7 @@ export class IntervalsClient {
 
 const FIELDS = [
   'id', 'start_date_local', 'type', 'name', 'description', 'distance', 'moving_time', 'average_heartrate',
-  'max_heartrate', 'icu_hr_zone_times', 'icu_rpe', 'feel', 'paired_event_id', 'external_id', 'pool_length',
+  'max_heartrate', 'icu_hr_zone_times', 'icu_rpe', 'feel', 'paired_event_id', 'external_id',
 ].join(',');
 
 const activityPath = (id) => `activity/${encodeURIComponent(id)}`;
@@ -131,33 +132,42 @@ const eventPath = (id) => `athlete/0/events/${encodeURIComponent(id)}`;
 
 const GYM = ['WeightTraining', 'Crossfit', 'Yoga', 'Pilates', 'HighIntensityIntervalTraining'];
 
-function kindOf(type) {
-  if (type === 'Swim' || type === 'OpenWaterSwim') return 'swim';
-  if (type === 'Workout') return 'other'; // hodinky neposlali presný druh
-  return GYM.includes(type) ? 'gym' : 'cardio';
+const CARDIO_WORDS = /\b(kardio|cardio|bicyk|bike|cyklo|rotoped|spinning|beh|beha|bezeck|trenazer|veslovan|elipt|chodz|turistik)/;
+const GYM_WORDS = /\b(gym|posilnov|posilk|silov)/;
+
+/** Druh podľa slov v popise; null, keď tam nie sú alebo je popis zápisom plávania. */
+function kindFromText(text = '') {
+  const plain = (line) => line.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const kindOfLine = (line) => (CARDIO_WORDS.test(plain(line)) ? 'cardio' : GYM_WORDS.test(plain(line)) ? 'gym' : null);
+  const lines = text.split(/\r\n|\r|\n/);
+  const kind = lines.map(kindOfLine).find(Boolean) ?? (parseGym(text).exercises.length ? 'gym' : null);
+  // „bicykel 20 min“ pri sériách je len poznámka, tréning zostáva plávaním.
+  const swims = kind && parseWorkout(lines.filter((line) => !kindOfLine(line)).join('\n')).meters >= 200;
+  return swims ? null : kind;
 }
 
-/** Tréning bez presného druhu je plávanie, keď má dĺžku bazéna alebo zapísané série. */
-function activityKind(activity) {
-  const kind = kindOf(activity.type);
-  if (kind !== 'other') return kind;
-  const swims = activity.pool_length > 0 || parseWorkout(activity.description ?? '').sets.length > 0;
-  return swims ? 'swim' : kind;
+/**
+ * Predvolený druh je plávanie: hodinky často pošlú len všeobecný `Workout`.
+ * Iný druh určí popis, alebo presný typ v Intervals.icu.
+ */
+function kindOf({ type, description }) {
+  if (['Swim', 'OpenWaterSwim', 'Workout'].includes(type)) return kindFromText(description) ?? 'swim';
+  return GYM.includes(type) ? 'gym' : 'cardio';
 }
 
 /** Spojí aktivity s plánom. Zápis sérií berie z aktivity, a ak je prázdny, z plánu. */
 export function mergeTrainings(activities, events) {
   const unused = [...events];
   // Rozbor popisu je pomalý, preto sa druh a deň každej položky určí len raz.
-  const kinds = new Map([...activities, ...events].map((item) => [item, activityKind(item)]));
+  const kinds = new Map([...activities, ...events].map((item) => [item, kindOf(item)]));
   const slots = new Map([...kinds].map(([item, kind]) => [item, item.start_date_local.slice(0, 10) + kind]));
   const perSlot = new Map();
   for (const activity of activities) perSlot.set(slots.get(activity), (perSlot.get(slots.get(activity)) ?? 0) + 1);
 
   const build = (activity, event) => {
     const main = activity ?? event;
-    let kind = kinds.get(main);
-    if (kind === 'other' && event) kind = kinds.get(event);
+    const fromPlan = activity?.type === 'Workout' && !activity.description?.trim() && event;
+    const kind = kinds.get(fromPlan ? event : main);
     const text = activity?.description?.trim() || event?.description?.trim() || '';
     const workout = kind === 'swim' && text ? parseWorkout(text) : null;
     const distance = activity?.distance > 0 ? Math.round(activity.distance) : workout?.meters ?? 0;
