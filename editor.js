@@ -104,7 +104,7 @@ export function showEditor({ client, draft, training = null, sameDay = async () 
 }
 
 function newTraining(draft, text, planned) {
-  const meters = draft.kind === 'swim' ? parseWorkout(text).meters || Number(draft.meters) || 0 : 0;
+  const meters = draft.kind === 'swim' ? parseWorkout(text).total || Number(draft.meters) || 0 : 0;
   const seconds = Math.round(Number(draft.minutes) * 60) || 0;
   if (!text && !meters && !seconds) throw new Error('Doplň aspoň trvanie, metre alebo obsah tréningu.');
   const [type, name] = {
@@ -126,7 +126,7 @@ function swimForm(draft, remember) {
   const refresh = () => {
     const workout = parseWorkout(draft.text);
     preview.replaceChildren(
-      h('h2', {}, 'Plavko tomu rozumie takto', h('span', { class: 'muted' }, `${workout.meters} m`)),
+      h('h2', {}, 'Plavko tomu rozumie takto', h('span', { class: 'muted' }, `${workout.total} m`)),
       workout.lines.length ? h('ul', {}, workout.lines.map(({ set, note }) => h('li', {},
         set ? describeSet(set) : note,
         !set && h('small', { class: 'warn' }, 'Nerozpoznané, neráta sa'),

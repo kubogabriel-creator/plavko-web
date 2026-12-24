@@ -170,7 +170,8 @@ export function mergeTrainings(activities, events) {
     const kind = kinds.get(fromPlan ? event : main);
     const text = activity?.description?.trim() || event?.description?.trim() || '';
     const workout = kind === 'swim' && text ? parseWorkout(text) : null;
-    const distance = activity?.distance > 0 ? Math.round(activity.distance) : workout?.meters ?? 0;
+    // Popis má prednosť pred hodinkami, tie vzdialenosť často nepošlú.
+    const distance = workout?.total || Math.round(activity?.distance ?? 0);
     return {
       id: activity ? String(activity.id) : `event-${event.id}`,
       day: main.start_date_local.slice(0, 10),

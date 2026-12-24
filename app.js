@@ -202,7 +202,7 @@ function trainingRow(training) {
   const { workout, activity } = training;
   let note = '';
   if (training.planned) note = 'naplánované';
-  else if (training.kind === 'swim' && !workout) note = 'bez sérií v popise';
+  else if (training.kind === 'swim' && !training.meters) note = 'doplň série alebo km';
   else if (workout && !workout.matchesDeclared) note = 'skontroluj súčet';
   const amount = training.meters ? `${training.meters.toLocaleString('sk-SK')} m`
     : activity?.moving_time ? `${Math.round(activity.moving_time / 60)} min` : '';
@@ -219,6 +219,8 @@ function showTraining(training) {
   const { activity, workout } = training;
   const facts = [
     training.meters && ['Vzdialenosť', `${training.meters.toLocaleString('sk-SK')} m`],
+    training.meters && Math.round(activity?.distance ?? 0) > 0 && Math.round(activity.distance) !== training.meters
+      && ['Podľa hodiniek', `${Math.round(activity.distance).toLocaleString('sk-SK')} m`],
     activity?.moving_time && ['Čas', formatDuration(activity.moving_time)],
     activity?.feel && ['Pocit', FEEL[activity.feel] ?? String(activity.feel)],
     activity?.icu_rpe && ['Náročnosť (RPE)', `${activity.icu_rpe}/10`],
@@ -309,7 +311,7 @@ function zones(seconds) {
 }
 
 function setList(workout) {
-  const total = workout.matchesDeclared
+  const total = !workout.sets.length ? null : workout.matchesDeclared
     ? h('p', { class: 'muted' }, `Súčet sérií: ${workout.meters} m`)
     : h('p', { class: 'warn' }, `Súčet sérií je ${workout.meters} m, v zápise je ${workout.declaredMeters} m.`);
   return h('section', { class: 'card' },

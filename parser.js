@@ -59,9 +59,9 @@ export function parseWorkout(text) {
       continue;
     }
 
-    const total = line.match(/^(\d{1,2})[.,](\d{1,3})\s*(?:km)?$/);
+    const total = parseTotal(line);
     if (total) {
-      result.declaredMeters = Math.round(Number(`${total[1]}.${total[2]}`) * 1000);
+      result.declaredMeters = total;
       continue;
     }
 
@@ -104,7 +104,14 @@ export function parseWorkout(text) {
 
   result.sets = result.lines.flatMap((line) => line.set ?? []);
   result.meters = result.sets.reduce((sum, set) => sum + set.meters, 0);
-  result.matchesDeclared = result.declaredMeters === null || result.declaredMeters === result.meters;
+  if (!result.sets.length && !result.declaredMeters) {
+    // Bez sérií stačí zmienka vo vete, napríklad „dnes 5 km v pohode“.
+    const mention = normalize(text).match(/(?<![\d.,])(\d{1,2}(?:[.,]\d{1,3})?)\s*km\b/i);
+    if (mention) result.declaredMeters = Math.round(Number(mention[1].replace(',', '.')) * 1000);
+  }
+  /** Vzdialenosť tréningu: napísaná v popise, inak súčet sérií. */
+  result.total = result.declaredMeters ?? result.meters;
+  result.matchesDeclared = !result.sets.length || result.total === result.meters;
   return result;
 }
 
@@ -127,6 +134,18 @@ export function formatDuration(value) {
   const h = Math.floor(seconds / 3600);
   const m = Math.floor(seconds / 60) % 60;
   return h ? `${h}:${pad(m)}:${pad(seconds % 60)}` : `${m}:${pad(seconds % 60)}`;
+}
+
+/** Riadok s celkovou vzdialenosťou: „7,4“, „5 km“, „spolu 6200 m“. */
+function parseTotal(line) {
+  const match = line.match(/^(spolu|celkom|celkovo|dokopy|total)?\s*[:=]?\s*(\d{1,5}(?:[.,]\d{1,3})?)\s*(km|m)?$/i);
+  if (!match) return null;
+  const [, word, digits, unit] = match;
+  const value = Number(digits.replace(',', '.'));
+  if (unit?.toLowerCase() === 'km' || (!unit && (/[.,]/.test(digits) || (word && value < 100)))) {
+    return value < 100 ? Math.round(value * 1000) : null;
+  }
+  return word ? Math.round(value) : null; // samotné „400“ je séria
 }
 
 function parseHeader(line) {
