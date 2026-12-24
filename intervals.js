@@ -124,7 +124,7 @@ export class IntervalsClient {
 
 const FIELDS = [
   'id', 'start_date_local', 'type', 'name', 'description', 'distance', 'moving_time', 'average_heartrate',
-  'max_heartrate', 'icu_hr_zone_times', 'icu_rpe', 'feel', 'paired_event_id', 'external_id',
+  'max_heartrate', 'athlete_max_hr', 'icu_rpe', 'feel', 'paired_event_id', 'external_id',
 ].join(',');
 
 const activityPath = (id) => `activity/${encodeURIComponent(id)}`;

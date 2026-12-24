@@ -1,4 +1,4 @@
-export const root = document.getElementById('app');
+export const root = globalThis.document?.getElementById('app');
 
 /** Prvok s textom; cudzie dáta sa nikdy nevkladajú ako HTML. */
 export function h(tag, props = {}, ...children) {

@@ -1,6 +1,7 @@
 import { addDays, dayKey, fromKey, km, shortDate, startOfWeek, weekday } from './dates.js';
 import { clearDraft, copyForm, draftOf, getDraft, newDraft, showEditor } from './editor.js';
 import { formatSet, parseGym } from './gym.js';
+import { heartCards } from './heart.js';
 import { IntervalsClient } from './intervals.js';
 import { describeSet, formatDuration } from './parser.js';
 import { getRecords, showRecords } from './records-view.js';
@@ -241,7 +242,7 @@ function showTraining(training) {
       training.planned ? 'naplánované' : training.time].join(' · ')),
     facts.length && h('dl', { class: 'facts' }, facts.map(([name, value]) =>
       h('div', {}, h('dt', {}, name), h('dd', {}, value)))),
-    chart, zones(activity?.icu_hr_zone_times ?? []), workout && setList(workout), gym?.exercises.length > 0 && gymList(gym),
+    chart, workout && setList(workout), gym?.exercises.length > 0 && gymList(gym),
     h('button', { onclick: () => openEditor(draftOf(training), training) },
       training.kind === 'swim' ? 'Upraviť série' : training.kind === 'gym' ? 'Upraviť cviky' : 'Upraviť poznámku'),
     gym?.exercises.length > 0 && copyForm(client, training, changed),
@@ -259,7 +260,9 @@ function showTraining(training) {
 
   const fail = (error) => { status.textContent = error.message; };
   client.heartRate(activity.id).then((points) => {
-    if (points.length > 1) chart.replaceChildren(heartChart(points));
+    if (points.length > 1) {
+      chart.replaceChildren(heartCards({ points, start: training.start, maxHeartRate: activity.athlete_max_hr }));
+    }
   }).catch(fail);
   client.intervals(activity.id).then((intervals) => {
     if (intervals.length) watch.replaceChildren(intervalList(intervals));
@@ -273,41 +276,6 @@ function kindTabs(training) {
     run(choices, status, async () => { await client.setType(training, TYPES[kind]); changed(training.day); });
   });
   return h('div', { class: 'form' }, choices, status);
-}
-
-function heartChart(points) {
-  const [width, height] = [340, 130];
-  const step = Math.max(Math.floor(points.length / 300), 1);
-  const bpm = points.map((point) => Math.round(point.bpm));
-  const low = bpm.reduce((a, b) => Math.min(a, b));
-  const high = bpm.reduce((a, b) => Math.max(a, b));
-  const start = points[0].seconds;
-  const end = points.at(-1).seconds;
-  const line = points.filter((_, i) => i % step === 0).map((point) => {
-    const x = ((point.seconds - start) / (end - start || 1)) * width;
-    const y = height - 4 - ((Math.round(point.bpm) - low) / (high - low || 1)) * (height - 8);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(' ');
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', `Tep od ${low} do ${high}`);
-  const polyline = document.createElementNS(svg.namespaceURI, 'polyline');
-  polyline.setAttribute('points', line);
-  svg.append(polyline);
-  return h('section', { class: 'card' }, h('h2', {}, 'Tep', h('span', { class: 'muted' }, `${low}–${high}`)), svg,
-    h('p', { class: 'muted axis' }, h('span', {}, '0 min'), h('span', {}, `${Math.round((end - start) / 60)} min`)));
-}
-
-function zones(seconds) {
-  const total = seconds.reduce((a, b) => a + b, 0);
-  if (!total) return null;
-  return h('section', { class: 'card' }, h('h2', {}, 'Tepové zóny'), seconds.map((value, i) => {
-    const bar = h('i');
-    bar.style.width = `${(value / total) * 100}%`;
-    return h('div', { class: 'zone' }, h('b', {}, `Z${i + 1}`), h('span', { class: 'track' }, bar),
-      h('span', {}, formatDuration(value)));
-  }));
 }
 
 function setList(workout) {
