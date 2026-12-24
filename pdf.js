@@ -1,0 +1,138 @@
+// Súhrn za týždeň, mesiac alebo rok na bielom papieri A4.
+import { fromKey, hours, km, longDate, shortDate, weekday } from './dates.js';
+import { STROKES, describeSet } from './parser.js';
+import { formatTime } from './records.js';
+import { GEAR, percent } from './stats.js';
+
+const [LEFT, RIGHT, TOP, BOTTOM] = [16, 194, 18, 280]; // mm
+const [INK, GRAY, BLUE, PURPLE, LIGHT] = ['#16191d', '#626a75', '#0a66c2', '#7a5bbd', '#c3c9d1'];
+const TITLES = { week: 'Týždenný súhrn', month: 'Mesačný súhrn', year: 'Ročný súhrn' };
+
+async function font(name) {
+  const response = await fetch(`vendor/Inter-${name}.ttf`);
+  if (!response.ok) throw new Error('PDF sa nepodarilo pripraviť. Skontroluj internet a skús to znova.');
+  let binary = '';
+  for (const byte of new Uint8Array(await response.arrayBuffer())) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+export async function buildPdf({ range, result, records }) {
+  const [regular, bold] = await Promise.all([font('Regular'), font('Bold'), import('./vendor/jspdf.umd.min.js')]);
+  const doc = new globalThis.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
+  for (const [style, data] of [['normal', regular], ['bold', bold]]) {
+    doc.addFileToVFS(`Inter-${style}.ttf`, data);
+    doc.addFont(`Inter-${style}.ttf`, 'Inter', style);
+  }
+  const { summary, lastYear, running, bars, items } = result;
+  let y = TOP;
+
+  // Písmo má len latinku, emoji a iné znaky by v PDF boli prázdne štvorčeky.
+  const clean = (text) => text.normalize('NFC').replace(/[^\x20-\x7e\u00a0-\u017f\u2010-\u2026\u2032\u2033\u20ac\u2192\u2212]/gu, '');
+  const style = (size, color = INK, weight = 'normal') => doc.setFont('Inter', weight).setFontSize(size).setTextColor(color);
+  const room = (height) => { if (y + height > BOTTOM) { doc.addPage(); y = TOP; } };
+  const lineHeight = () => doc.getFontSize() * 0.3528 * 1.4;
+  const text = (value, x = LEFT, width = RIGHT - x) => {
+    for (const line of doc.splitTextToSize(clean(value), width)) {
+      room(lineHeight());
+      doc.text(line, x, y, { baseline: 'top' });
+      y += lineHeight();
+    }
+  };
+  const heading = (value, below = 20) => {
+    room(below);
+    y += 5;
+    style(13, INK, 'bold');
+    text(value);
+    y += 1.5;
+  };
+
+  doc.setProperties({ title: `Plavko – ${range.title}` });
+  style(10, BLUE, 'bold'); text('PLAVKO');
+  style(20, INK, 'bold'); text(TITLES[range.type]);
+  style(12, GRAY); text(range.title);
+  y += 4;
+
+  const change = percent(summary.meters, lastYear.meters);
+  const facts = [
+    ['Objem', `${km(summary.meters)} km`], ['Čas', hours(summary.seconds)], ['Tréningy', String(summary.count)],
+    [running ? 'Vlani k rovnakému dňu' : 'Vlani', lastYear.meters ? `${km(lastYear.meters)} km (${change > 0 ? '+' : ''}${change} %)` : '–'],
+  ];
+  [0, 38, 80, 110].forEach((offset, i) => {
+    style(9, GRAY); doc.text(facts[i][0], LEFT + offset, y, { baseline: 'top' });
+    style(14, INK, 'bold'); doc.text(facts[i][1], LEFT + offset, y + 5, { baseline: 'top' });
+  });
+  y += 13;
+
+  heading('Objem (km)', 60);
+  const top = Math.max(1, ...bars.flatMap((bar) => [bar.meters, bar.lastYear]));
+  const slot = (RIGHT - LEFT) / bars.length;
+  const width = Math.min(slot * 0.32, 9);
+  const base = y + 40;
+  bars.forEach((bar, i) => {
+    const center = LEFT + slot * (i + 0.5);
+    const column = (meters, x, color) => {
+      const height = (meters / top) * 34;
+      if (height) doc.setFillColor(color).rect(x, base - height, width, height, 'F');
+    };
+    column(bar.lastYear, center - width - 0.4, LIGHT);
+    column(bar.meters, center + 0.4, BLUE);
+    style(8);
+    if (bar.meters) doc.text(km(bar.meters), center + 0.4 + width / 2, base - (bar.meters / top) * 34 - 1.2, { align: 'center' });
+    style(8, GRAY); doc.text(clean(bar.label), center, base + 4, { align: 'center' });
+  });
+  doc.setDrawColor(LIGHT).line(LEFT, base, RIGHT, base);
+  y = base + 7;
+  if (lastYear.meters) { style(8, GRAY); text('Modrá: toto obdobie, sivá: minulý rok.'); }
+
+  const table = (title, values, names) => {
+    const rows = Object.entries(values).sort((a, b) => b[1] - a[1]);
+    if (!rows.length) return;
+    heading(title, 14 + rows.length * 6);
+    for (const [key, meters] of rows) {
+      const share = meters / summary.parsedMeters;
+      style(10); doc.text(names[key], LEFT, y, { baseline: 'top' });
+      doc.setFillColor('#e6e9ed').rect(LEFT + 45, y + 0.6, 85, 2.6, 'F').setFillColor(BLUE).rect(LEFT + 45, y + 0.6, 85 * share, 2.6, 'F');
+      doc.text(`${km(meters)} km · ${Math.round(share * 100)} %`, RIGHT, y, { align: 'right', baseline: 'top' });
+      y += 6;
+    }
+  };
+  table('Štýly', summary.strokes, STROKES);
+  table('Pomôcky a nohy', summary.gear, GEAR);
+  if (summary.parsedMeters) { style(8, GRAY); text(`Štýly a pomôcky sú zo zapísaných sérií (${km(summary.parsedMeters)} km).`); }
+
+  if (records.length) {
+    heading('Osobné rekordy z tohto obdobia');
+    for (const record of records) {
+      style(10);
+      text(`${formatTime(record.seconds)}   ${record.distance} m ${STROKES[record.stroke]}, ${record.pool} m bazén${record.lap ? ', medzičas' : ''} – ${[longDate(fromKey(record.day)), record.meet].filter(Boolean).join(' · ')}`);
+    }
+  }
+
+  heading('Tréningy');
+  if (!items.length) { style(10, GRAY); text('V tomto období nie sú žiadne tréningy.'); }
+  for (const training of items) {
+    room(18);
+    y += 2;
+    const date = fromKey(training.day);
+    const { activity, workout } = training;
+    const amount = [
+      training.meters && `${training.meters.toLocaleString('sk-SK')} m`,
+      activity.moving_time && hours(activity.moving_time), activity.icu_rpe && `RPE ${activity.icu_rpe}`,
+    ].filter(Boolean).join(' · ');
+    style(10, GRAY); doc.text(clean(amount), RIGHT, y, { align: 'right', baseline: 'top' });
+    const space = RIGHT - LEFT - doc.getTextWidth(clean(amount)) - 6;
+    style(10.5, training.kind === 'swim' ? BLUE : PURPLE, 'bold');
+    text(`${weekday(date, 'short')} ${shortDate(date)}  ${training.name}`, LEFT, space);
+    style(9);
+    const lines = workout ? workout.lines.map(({ set, note }) => (set ? describeSet(set) : note)) : training.text.split('\n');
+    for (const line of lines.filter((l) => l.trim())) text(line, LEFT + 4);
+  }
+
+  const pages = doc.getNumberOfPages();
+  for (let page = 1; page <= pages; page++) {
+    doc.setPage(page);
+    style(8, GRAY); doc.text(`Plavko · ${clean(range.title)}`, LEFT, 289);
+    doc.text(`${page} / ${pages}`, RIGHT, 289, { align: 'right' });
+  }
+  return doc.output('blob');
+}

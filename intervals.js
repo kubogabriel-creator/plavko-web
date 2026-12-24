@@ -1,4 +1,4 @@
-// Číta dáta z Intervals.icu osobným API kľúčom. Nič nezapisuje.
+// Číta a zapisuje tréningy v Intervals.icu osobným API kľúčom.
 import { parseWorkout } from './parser.js';
 
 export class IntervalsError extends Error {
@@ -7,6 +7,8 @@ export class IntervalsError extends Error {
     this.invalidKey = invalidKey;
   }
 }
+
+const OWN = 'plavko-'; // external_id tréningov vytvorených v Plavku
 
 export class IntervalsClient {
   #authorization;
@@ -17,35 +19,80 @@ export class IntervalsClient {
   }
 
   /** `0` v ceste znamená majiteľa kľúča. */
-  athlete() { return this.#get('athlete/0'); }
+  athlete() { return this.#request('athlete/0'); }
 
   /** Dátumy vo formáte `yyyy-MM-dd`, vrátane oboch krajných dní. */
   async trainings(oldest, newest) {
     const [activities, events] = await Promise.all([
-      this.#get('athlete/0/activities', { oldest, newest: `${newest}T23:59:59` }),
-      this.#get('athlete/0/events', { oldest, newest }),
+      this.#request('athlete/0/activities', { query: { oldest, newest: `${newest}T23:59:59`, fields: FIELDS } }),
+      this.#request('athlete/0/events', { query: { oldest, newest } }),
     ]);
     return mergeTrainings(activities, events.filter((e) => !e.category || e.category === 'WORKOUT'));
   }
 
   /** Úseky z hodiniek. */
   async intervals(id) {
-    const activity = await this.#get(`activity/${encodeURIComponent(id)}`, { intervals: 'true' });
+    const activity = await this.#request(activityPath(id), { query: { intervals: 'true' } });
     return activity.icu_intervals ?? [];
   }
 
   async heartRate(id) {
-    const streams = await this.#get(`activity/${encodeURIComponent(id)}/streams.json`, { types: 'time,heartrate' });
+    const streams = await this.#request(`${activityPath(id)}/streams.json`, { query: { types: 'time,heartrate' } });
     const time = streams.find((s) => s.type === 'time')?.data;
     const bpm = streams.find((s) => s.type === 'heartrate')?.data ?? [];
     return bpm.map((value, i) => ({ seconds: time?.[i] ?? i, bpm: value })).filter((point) => point.bpm > 0);
   }
 
-  async #get(path, query = {}) {
+  /**
+   * Prepíše popis tréningu. Zmení sa len popis, a len ak ho medzitým neupravil niekto iný
+   * (napríklad tréner priamo v Intervals.icu).
+   */
+  async updateText(training, text) {
+    const path = training.planned ? eventPath(training.event.id) : activityPath(training.activity.id);
+    const current = await this.#request(path);
+    const known = (training.planned ? training.event : training.activity).description ?? '';
+    if ((current.description ?? '').trim() !== known.trim()) {
+      throw new IntervalsError('Popis sa medzitým zmenil v Intervals.icu. Skopíruj si svoj text a otvor tréning znova.');
+    }
+    await this.#request(path, { method: 'PUT', body: { description: text } });
+  }
+
+  /** Vytvorí hotovú aktivitu, alebo tréning naplánovaný v kalendári. */
+  async create({ planned, type, name, start, seconds, meters, text }) {
+    const body = {
+      type, name, start_date_local: start, description: text, external_id: OWN + crypto.randomUUID(),
+      ...(seconds && { moving_time: seconds }),
+      ...(meters && { distance: meters }),
+    };
+    if (planned) await this.#request('athlete/0/events', { method: 'POST', body: { ...body, category: 'WORKOUT' } });
+    else {
+      await this.#request('athlete/0/activities/manual', {
+        method: 'POST', body: { ...body, ...(seconds && { elapsed_time: seconds }) },
+      });
+    }
+  }
+
+  /** Z naplánovaného tréningu spraví hotovú aktivitu. */
+  markDone(training) { return this.#request(`${eventPath(training.event.id)}/mark-done`, { method: 'POST' }); }
+
+  /** Zmazať sa dá len to, čo vzniklo v Plavku. */
+  async remove(training) {
+    if (!training.own) throw new IntervalsError('Tento tréning nevznikol v Plavku, zmaž ho v Intervals.icu.');
+    const path = training.planned ? eventPath(training.event.id) : activityPath(training.activity.id);
+    await this.#request(path, { method: 'DELETE' });
+  }
+
+  async #request(path, { query = {}, method = 'GET', body } = {}) {
     let response;
     try {
-      response = await fetch(`https://intervals.icu/api/v1/${path}?${new URLSearchParams(query)}`, {
-        headers: { Authorization: this.#authorization, Accept: 'application/json' },
+      const search = new URLSearchParams(query).toString();
+      response = await fetch(`https://intervals.icu/api/v1/${path}${search && `?${search}`}`, {
+        method,
+        headers: {
+          Authorization: this.#authorization, Accept: 'application/json',
+          ...(body && { 'Content-Type': 'application/json' }),
+        },
+        body: body && JSON.stringify(body),
         cache: 'no-store',
         credentials: 'omit',
       });
@@ -54,10 +101,13 @@ export class IntervalsClient {
     }
     if (response.status === 401 || response.status === 403) {
       throw new IntervalsError(
-        'Intervals.icu kľúč neprijal. Skontroluj, či je skopírovaný celý, alebo si vytvor nový.', { invalidKey: true });
+        method === 'GET'
+          ? 'Intervals.icu kľúč neprijal. Skontroluj, či je skopírovaný celý, alebo si vytvor nový.'
+          : 'Intervals.icu túto zmenu nepovolil.', { invalidKey: method === 'GET' });
     }
     if (response.status === 429) throw new IntervalsError('Priveľa požiadaviek na Intervals.icu. Skús to o chvíľu.');
     if (!response.ok) throw new IntervalsError(`Intervals.icu odpovedal chybou ${response.status}. Skús to neskôr.`);
+    if (method !== 'GET') return null;
     try {
       return await response.json();
     } catch {
@@ -65,6 +115,14 @@ export class IntervalsClient {
     }
   }
 }
+
+const FIELDS = [
+  'id', 'start_date_local', 'type', 'name', 'description', 'distance', 'moving_time', 'average_heartrate',
+  'max_heartrate', 'icu_hr_zone_times', 'icu_rpe', 'feel', 'paired_event_id', 'external_id',
+].join(',');
+
+const activityPath = (id) => `activity/${encodeURIComponent(id)}`;
+const eventPath = (id) => `athlete/0/events/${encodeURIComponent(id)}`;
 
 const GYM = ['WeightTraining', 'Workout', 'Crossfit', 'Yoga', 'Pilates', 'HighIntensityIntervalTraining'];
 
@@ -91,7 +149,8 @@ export function mergeTrainings(activities, events) {
       name: activity?.name || event?.name || 'Tréning',
       meters: kind === 'swim' ? distance : 0,
       planned: !activity,
-      start: main.start_date_local, kind, text, workout, activity,
+      own: Boolean(main.external_id?.startsWith(OWN)),
+      start: main.start_date_local, kind, text, workout, activity, event,
     };
   };
 

@@ -1,7 +1,7 @@
 // Číta voľný zápis tréningu z popisu v Intervals.icu.
 // Rovnaké pravidlá ako PlavkoCore/WorkoutParser.swift; pri zmene uprav oboje.
 
-const STROKES = { free: 'kraul', back: 'znak', breast: 'prsia', fly: 'motýlik', medley: 'polohové' };
+export const STROKES = { free: 'kraul', back: 'znak', breast: 'prsia', fly: 'motýlik', medley: 'polohové' };
 const EQUIPMENT = {
   fins: 'plutvy', paddles: 'packy', smallPaddles: 'malé packy', pullBuoy: 'osmička',
   snorkel: 'šnorchel', board: 'doska', raceSuit: 'pretekárske plavky',
