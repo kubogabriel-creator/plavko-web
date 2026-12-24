@@ -137,7 +137,13 @@ ul .record { grid-template-columns: 1fr auto 72px; column-gap: 12px; align-items
 .weight { font-size: calc(14px * var(--text)); font-weight: 400; color: var(--muted); padding: 4px 10px; min-height: 40px; }
 h2 .weight { width: auto; }
 h2 > .muted { margin-left: auto; }
-.trio { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
+.weight-value { text-align: center; font-size: calc(26px * var(--text)); font-weight: 600; font-variant-numeric: tabular-nums; }
+.wheels { --row: 44px; position: relative; display: grid; grid-template-columns: 1fr 1fr; background: var(--field); border: 1px solid var(--line); border-radius: 12px; }
+.wheels::before { content: ''; position: absolute; inset: calc(var(--row) * 2) 8px auto; height: var(--row); background: var(--button); border-radius: 10px; }
+.wheel { position: relative; height: calc(var(--row) * 5); padding-block: calc(var(--row) * 2); overflow-y: scroll; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; user-select: none; -webkit-user-select: none; border-radius: 12px; }
+.wheel::-webkit-scrollbar { display: none; }
+.wheel div { height: var(--row); line-height: var(--row); text-align: center; scroll-snap-align: center; font-size: min(calc(20px * var(--text)), 26px); color: var(--muted); font-variant-numeric: tabular-nums; cursor: pointer; }
+.wheel .selected { color: var(--ink); font-weight: 600; }
 .weight-dot { fill: var(--blue); }
 .banner { display: flex; justify-content: space-between; gap: 12px; width: 100%; text-align: left; border-color: var(--orange); }
 .banner span { overflow-wrap: anywhere; }

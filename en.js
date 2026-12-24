@@ -90,7 +90,7 @@ export const EN = {
   'Vzdialenosť (m)': 'Distance (m)', 'Štýl': 'Stroke', 'Dátum': 'Date', 'Uložiť rekord': 'Save record', 'Rekord je uložený.': 'Record saved.', 'Pridať rekord ručne': 'Add a record manually',
   'Čas zapíš ako 54,30 alebo 1:55,64.': 'Write the time as 54.30 or 1:55.64.', '1:55,64': '1:55.64', 'Uložený rekord {0} je rýchlejší.': 'The saved record {0} is faster.',
   // Váha a preteky
-  'Váha': 'Weight', '+ váha': '+ weight', 'Váha v kg': 'Weight in kg', 'Uložiť': 'Save', 'Zadaj váhu v kg, napríklad 72,4.': 'Enter your weight in kg, for example 72.4.',
+  'Váha': 'Weight', '+ váha': '+ weight', 'Kilogramy': 'Kilograms', 'Gramy': 'Grams', 'Uložiť': 'Save',
   'Najnižšia {0}, najvyššia {1}, zmena {2}.': 'Lowest {0}, highest {1}, change {2}.',
   'Preteky a rekordy': 'Races and records', 'Vrcholová': 'Main', 'Dôležitá': 'Important', 'Bežná': 'Regular', 'Vrcholová súťaž': 'Main competition', 'Najbližšie preteky': 'Next race',
   'Kalendár pretekov': 'Race calendar', 'Zatiaľ nemáš naplánované žiadne preteky.': 'You have no races planned yet.', '+ Pridať preteky': '+ Add race', 'Minulé preteky ({0})': 'Past races ({0})',

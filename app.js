@@ -3,7 +3,7 @@ import { clearDraft, copyForm, draftOf, getDraft, newDraft, showEditor } from '.
 import { exerciseLink } from './exercise-view.js';
 import { formatSet, parseGym } from './gym.js';
 import { heartCards } from './heart.js';
-import { LOCALE, decimal, language, tr } from './i18n.js';
+import { LOCALE, language, tr } from './i18n.js';
 import { IntervalsClient } from './intervals.js';
 import { describeSet, formatDuration } from './parser.js';
 import { raceCalendar } from './races-view.js';
@@ -13,6 +13,7 @@ import { applyLook } from './settings.js';
 import { showSettings } from './settings-view.js';
 import { showStats } from './stats-view.js';
 import { back, confirmButton, h, root, run, show, tabBar, tabs } from './ui.js';
+import { wheel } from './wheel.js';
 
 const KEY = 'plavko.apiKey';
 const NAME = 'plavko.athleteName';
@@ -27,6 +28,7 @@ let monday = startOfWeek(new Date());
 let trainings = [];
 let weights = null; // váha po dňoch, null = nenačítaná
 let weightDay = null; // deň s otvoreným zápisom váhy
+let weightDraft = 0; // váha na kolieskach v stovkách gramov
 let races = [];
 let request = 0; // odpoveď staršieho načítania sa zahodí
 
@@ -253,25 +255,36 @@ function recordsReminder() {
     h('span', {}, tr('Po pretekoch {0} si obnov rekordy', race.name)), h('b', {}, '›'));
 }
 
+const START_WEIGHT = 75; // kde stojí koliesko, keď deň ešte nemá váhu
+const KILOGRAMS = Array.from({ length: 171 }, (_, i) => 30 + i);
+
 const weightButton = (day) => h('button', {
-  class: 'weight', 'aria-label': tr('Váha'), onclick: () => { weightDay = day; renderWeek(); document.getElementById('f-weight').focus(); },
+  class: 'weight', 'aria-label': tr('Váha'), onclick: () => {
+    weightDay = day;
+    weightDraft = Math.round((weights[day] ?? START_WEIGHT) * 10);
+    renderWeek();
+  },
 }, weights[day] ? kilograms(weights[day]) : tr('+ váha'));
 
+/** Váha na dvoch kolieskach: kilogramy a stovky gramov. `weightDraft` je v stovkách gramov. */
 function weightForm(day) {
-  const input = h('input', { id: 'f-weight', inputmode: 'decimal', placeholder: 'kg', 'aria-label': tr('Váha v kg'), autocomplete: 'off' });
-  input.value = weights[day] ? decimal(Math.round(weights[day] * 10) / 10) : '';
   const button = h('button', { class: 'primary' }, tr('Uložiť'));
   const status = h('p', { class: 'warn', role: 'alert' });
-  const form = h('form', { class: 'form weight-form' }, h('div', { class: 'trio' }, input, button,
-    h('button', { type: 'button', onclick: () => { weightDay = null; renderWeek(); } }, tr('Zrušiť'))), status);
+  const value = h('p', { class: 'weight-value', role: 'status' }, kilograms(weightDraft / 10));
+  const change = (tenths) => { weightDraft = tenths; value.textContent = kilograms(tenths / 10); };
+  const kg = Math.min(Math.max(Math.floor(weightDraft / 10), KILOGRAMS[0]), KILOGRAMS.at(-1));
+  const form = h('form', { class: 'form weight-form' }, value,
+    h('div', { class: 'wheels' },
+      wheel(tr('Kilogramy'), KILOGRAMS.map((n) => `${n} kg`), kg - KILOGRAMS[0], (i) => change(KILOGRAMS[i] * 10 + (weightDraft % 10))),
+      wheel(tr('Gramy'), Array.from({ length: 10 }, (_, i) => `${i * 100} g`), weightDraft % 10, (i) => change(Math.floor(weightDraft / 10) * 10 + i))),
+    h('div', { class: 'pair' }, h('button', { type: 'button', onclick: () => { weightDay = null; renderWeek(); } }, tr('Zrušiť')), button), status);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     run(button, status, async () => {
-      const value = Number(input.value.trim().replace(',', '.'));
-      if (!(value >= 25 && value <= 250)) throw new Error(tr('Zadaj váhu v kg, napríklad 72,4.'));
-      await client.setWeight(day, value);
+      const weight = weightDraft / 10;
+      await client.setWeight(day, weight);
       if (weightDay !== day) return; // medzitým sa otvoril iný týždeň
-      weights[day] = value;
+      weights[day] = weight;
       weightDay = null;
       if (root.querySelector('.strip')) renderWeek();
     });
