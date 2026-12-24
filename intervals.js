@@ -63,6 +63,9 @@ export class IntervalsClient {
     return this.#request(activityPath(training.activity.id), { method: 'PUT', body: { type } });
   }
 
+  /** Zapíše pocit (`feel` 1–5) alebo náročnosť (`icu_rpe` 1–10). */
+  rate(id, values) { return this.#request(activityPath(id), { method: 'PUT', body: values }); }
+
   /** Vytvorí hotovú aktivitu, alebo tréning naplánovaný v kalendári. */
   async create({ planned, type, name, start, seconds, meters, text }) {
     const body = {

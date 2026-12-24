@@ -10,7 +10,9 @@ import { back, confirmButton, h, root, run, show, tabBar, tabs } from './ui.js';
 
 const KEY = 'plavko.apiKey';
 const NAME = 'plavko.athleteName';
-const FEEL = ['', 'výborný', 'dobrý', 'normálny', 'slabý', 'veľmi slabý']; // v Intervals.icu je 1 najlepší
+// Poradie zodpovedá Intervals.icu, kde je pocit 1 najlepší a 5 najhorší.
+const FEEL = [['😄', 'výborný'], ['🙂', 'dobrý'], ['😐', 'normálny'], ['🙁', 'slabý'], ['😫', 'veľmi slabý']];
+const EFFORT = ['veľmi ľahké', 'veľmi ľahké', 'ľahké', 'ľahké', 'stredné', 'stredné', 'ťažké', 'ťažké', 'veľmi ťažké', 'maximum'];
 const KIND = { swim: 'Plávanie', gym: 'Gym', cardio: 'Kardio' };
 const TYPES = { swim: 'Swim', gym: 'WeightTraining', cardio: 'Other' }; // čo sa zapíše do Intervals.icu
 
@@ -223,8 +225,6 @@ function showTraining(training) {
     training.meters && Math.round(activity?.distance ?? 0) > 0 && Math.round(activity.distance) !== training.meters
       && ['Podľa hodiniek', `${Math.round(activity.distance).toLocaleString('sk-SK')} m`],
     activity?.moving_time && ['Čas', formatDuration(activity.moving_time)],
-    activity?.feel && ['Pocit', FEEL[activity.feel] ?? String(activity.feel)],
-    activity?.icu_rpe && ['Náročnosť (RPE)', `${activity.icu_rpe}/10`],
     activity?.average_heartrate && ['Priemerný tep', String(Math.round(activity.average_heartrate))],
     activity?.max_heartrate && ['Maximálny tep', String(Math.round(activity.max_heartrate))],
   ].filter(Boolean);
@@ -242,6 +242,7 @@ function showTraining(training) {
       training.planned ? 'naplánované' : training.time].join(' · ')),
     facts.length && h('dl', { class: 'facts' }, facts.map(([name, value]) =>
       h('div', {}, h('dt', {}, name), h('dd', {}, value)))),
+    activity && ratingCard(activity),
     chart, workout && setList(workout), gym?.exercises.length > 0 && gymList(gym),
     h('button', { onclick: () => openEditor(draftOf(training), training) },
       training.kind === 'swim' ? 'Upraviť série' : training.kind === 'gym' ? 'Upraviť cviky' : 'Upraviť poznámku'),
@@ -267,6 +268,43 @@ function showTraining(training) {
   client.intervals(activity.id).then((intervals) => {
     if (intervals.length) watch.replaceChildren(intervalList(intervals));
   }).catch(fail);
+}
+
+/** Pocit a náročnosť; ťuknutie sa hneď zapíše do Intervals.icu. */
+function ratingCard(activity) {
+  const status = h('p', { class: 'warn', role: 'alert' });
+  const scale = (title, field, options, describe) => {
+    const label = h('span', { class: 'muted', role: 'status' });
+    const buttons = options.map(([text, name], i) => h('button', {
+      type: 'button', 'aria-label': `${title}: ${name}`, onclick: () => choose(i + 1),
+    }, text));
+    const paint = () => {
+      label.textContent = activity[field] ? describe(activity[field]) : 'nezadané';
+      buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i + 1 === activity[field])));
+    };
+    const choose = async (value) => {
+      if (value === activity[field]) return;
+      buttons.forEach((button) => { button.disabled = true; });
+      status.textContent = '';
+      label.textContent = 'Ukladám…';
+      try {
+        await client.rate(activity.id, { [field]: value });
+        activity[field] = value;
+        years.clear();
+      } catch (error) {
+        status.textContent = `Neuložené: ${error.message}`;
+      }
+      buttons.forEach((button) => { button.disabled = false; });
+      paint();
+    };
+    paint();
+    return [h('h2', {}, title, label), h('div', { class: 'scale' }, buttons)];
+  };
+  return h('section', { class: 'card' },
+    scale('Pocit', 'feel', FEEL, (value) => FEEL[value - 1]?.[1] ?? String(value)),
+    scale('Náročnosť', 'icu_rpe', EFFORT.map((name, i) => [String(i + 1), `${i + 1}, ${name}`]),
+      (value) => `${value}/10${EFFORT[value - 1] ? ` · ${EFFORT[value - 1]}` : ''}`),
+    status);
 }
 
 function kindTabs(training) {
