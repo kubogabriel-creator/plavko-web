@@ -11,8 +11,8 @@ const state = { pool: '50' };
 
 export const getRecords = () => load(KEY, []);
 
-export function showRecords({ nav, message = '' }) {
-  const again = (text) => showRecords({ nav, message: text });
+export function showRecords({ nav, calendar, message = '' }) {
+  const again = (text) => showRecords({ nav, calendar, message: text });
   const records = getRecords();
   const visible = records.filter((record) => String(record.pool) === state.pool);
   const table = (title, list) => list.length > 0 && h('section', { class: 'card' }, h('h2', {}, title),
@@ -24,8 +24,10 @@ export function showRecords({ nav, message = '' }) {
         again();
       })))));
 
-  show(h('h1', {}, tr('Osobné rekordy')),
+  show(h('h1', {}, tr('Preteky a rekordy')),
     message && h('p', { role: 'status' }, message),
+    calendar,
+    h('h2', {}, tr('Osobné rekordy')),
     tabs(tr('Bazén'), { 50: tr('{0} m bazén', 50), 25: tr('{0} m bazén', 25) }, state.pool, (pool) => { state.pool = pool; again(); }),
     table(tr('Preteky'), visible.filter((record) => !record.lap)),
     table(tr('Medzičasy z dlhších tratí'), visible.filter((record) => record.lap)),

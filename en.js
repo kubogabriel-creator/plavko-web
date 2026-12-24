@@ -85,6 +85,14 @@ export const EN = {
   ', podrž prst na texte, daj Vybrať všetko a Kopírovať.': ', press and hold on the text, choose Select All, then Copy.',
   'Vzdialenosť (m)': 'Distance (m)', 'Štýl': 'Stroke', 'Dátum': 'Date', 'Uložiť rekord': 'Save record', 'Rekord je uložený.': 'Record saved.', 'Pridať rekord ručne': 'Add a record manually',
   'Čas zapíš ako 54,30 alebo 1:55,64.': 'Write the time as 54.30 or 1:55.64.', '1:55,64': '1:55.64', 'Uložený rekord {0} je rýchlejší.': 'The saved record {0} is faster.',
+  // Váha a preteky
+  'Váha': 'Weight', '+ váha': '+ weight', 'Váha v kg': 'Weight in kg', 'Uložiť': 'Save', 'Zadaj váhu v kg, napríklad 72,4.': 'Enter your weight in kg, for example 72.4.',
+  'Najnižšia {0}, najvyššia {1}, zmena {2}.': 'Lowest {0}, highest {1}, change {2}.',
+  'Preteky a rekordy': 'Races and records', 'Vrcholová': 'Main', 'Dôležitá': 'Important', 'Bežná': 'Regular', 'Vrcholová súťaž': 'Main competition', 'Najbližšie preteky': 'Next race',
+  'Kalendár pretekov': 'Race calendar', 'Zatiaľ nemáš naplánované žiadne preteky.': 'You have no races planned yet.', '+ Pridať preteky': '+ Add race', 'Minulé preteky ({0})': 'Past races ({0})',
+  'prebieha': 'in progress', 'skončené': 'finished', 'zajtra': 'tomorrow', 'dnes': 'today', 'Dôležitosť': 'Importance', 'Názov': 'Name', 'Od': 'From', 'Do (nepovinné)': 'To (optional)',
+  'Miesto alebo poznámka': 'Place or note', 'Zmazať preteky': 'Delete race', 'Koniec pretekov je skôr ako začiatok.': 'The race ends before it starts.', 'Upraviť preteky': 'Edit race', 'Nové preteky': 'New race',
+  'Tieto preteky nevznikli v Plavku, zmaž ich v Intervals.icu.': 'This race was not created in Plavko. Delete it in Intervals.icu.',
   // Nastavenia
   'Vzhľad': 'Appearance', 'Tmavý': 'Dark', 'Svetlý': 'Light', 'Veľkosť písma': 'Text size', 'Normálne': 'Normal', 'Väčšie': 'Larger', 'Najväčšie': 'Largest',
   'Predvolený bazén': 'Default pool', 'Použije sa, keď bazén nenapíšeš do popisu (napríklad „p25“).': 'Used when the description does not name the pool (for example “p25”).',

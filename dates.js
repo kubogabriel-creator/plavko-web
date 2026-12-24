@@ -6,6 +6,7 @@ const pad = (n) => String(n).padStart(2, '0');
 export const dayKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 export const fromKey = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)));
 export const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+export const daysBetween = (from, to) => Math.round((to - from) / 86400000);
 export const startOfWeek = (date) => addDays(date, -((date.getDay() + 6) % 7));
 export const shortDate = (date) => (language === 'en'
   ? date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }) : `${date.getDate()}. ${date.getMonth() + 1}.`);
@@ -13,6 +14,8 @@ export const longDate = (date) => `${shortDate(date)} ${date.getFullYear()}`;
 export const weekday = (date, style) => date.toLocaleDateString(LOCALE, { weekday: style });
 export const km = (meters) => (meters / 1000)
   .toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+export const kilograms = (kg) => `${kg.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} kg`;
 
 /** Dlhší čas bez sekúnd: „12 h 05 min“, „45 min“. */
 export function hours(seconds) {

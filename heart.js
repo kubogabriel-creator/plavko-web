@@ -2,7 +2,7 @@
 import { LOCALE, tr } from './i18n.js';
 import { formatDuration } from './parser.js';
 import { forget, load, save } from './storage.js';
-import { h } from './ui.js';
+import { h, svg } from './ui.js';
 
 const KEY = 'plavko.zones';
 const NAMES = ['veľmi ľahká', 'ľahká', 'stredná', 'ťažká', 'maximálna'].map((name) => tr(name));
@@ -47,13 +47,6 @@ export function heartCards({ points, start, maxHeartRate }) {
   };
   draw();
   return box;
-}
-
-function svg(tag, props, ...children) {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [name, value] of Object.entries(props)) node.setAttribute(name, value);
-  node.append(...children);
-  return node;
 }
 
 function chart(points, start, lows) {

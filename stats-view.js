@@ -1,17 +1,17 @@
-import { dayKey, fromKey, hours, km, longDate, period, shiftPeriod, shortDate } from './dates.js';
+import { dayKey, daysBetween, fromKey, hours, kilograms, km, longDate, period, shiftPeriod, shortDate } from './dates.js';
 import { tr } from './i18n.js';
 import { STROKES } from './parser.js';
 import { formatTime } from './records.js';
 import { getSettings } from './settings.js';
 import { GEAR, analyze, percent, trainingTimes, yearsOf } from './stats.js';
-import { h, run, show, tabs } from './ui.js';
+import { h, run, show, svg, tabs } from './ui.js';
 
 const state = { type: 'week', date: new Date(), times: null };
 let request = 0;
 
 /** `history(years)` vráti tréningy za celé roky, `records()` osobné rekordy. */
-export async function showStats({ history, records, athlete, nav, onerror }) {
-  const again = () => showStats({ history, records, athlete, nav, onerror });
+export async function showStats({ history, weights, records, athlete, nav, onerror }) {
+  const again = () => showStats({ history, weights, records, athlete, nav, onerror });
   const current = ++request;
   const range = period(state.type, state.date);
   const head = [
@@ -46,6 +46,7 @@ export async function showStats({ history, records, athlete, nav, onerror }) {
     shareCard(tr('Štýly'), summary.strokes, STROKES, summary),
     shareCard(tr('Pomôcky a nohy'), summary.gear, GEAR, summary),
     timesCard(trainings, again),
+    weightCard(weights, range),
     pdfCard({ range, result, records, athlete }),
     nav);
 }
@@ -99,6 +100,29 @@ function timesCard(trainings, again) {
       h('span', { class: 'muted' }, item.count > 1 ? tr('najlepší z {0}', item.count) : ''),
       h(item.best === best ? 'b' : 'span', {}, formatTime(item.best).replace(/[.,]00$/, ''))))),
     h('p', { class: 'muted' }, tr('Časy, ktoré si dopísal k sériám. Najrýchlejší je zvýraznený.')));
+}
+
+/** Vývoj váhy v období; doplní sa po načítaní, bez dvoch meraní ostane skrytý. */
+function weightCard(weights, { start, end }) {
+  const box = h('div');
+  weights(start, end).then((byDay) => {
+    const list = Object.entries(byDay).sort(([a], [b]) => a.localeCompare(b));
+    if (list.length < 2) return;
+    const values = list.map(([, kg]) => kg);
+    const [low, high] = [Math.min(...values), Math.max(...values)];
+    const span = daysBetween(start, end);
+    const [width, height] = [340, 110];
+    const points = list.map(([day, kg]) => [
+      6 + (daysBetween(start, fromKey(day)) / span) * (width - 12), height - 8 - ((kg - low) / (high - low || 1)) * (height - 16)]);
+    const change = values.at(-1) - values[0];
+    box.replaceChildren(h('section', { class: 'card' }, h('h2', {}, tr('Váha'), h('span', { class: 'muted' }, kilograms(values.at(-1)))),
+      svg('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': `${kilograms(low)} – ${kilograms(high)}` },
+        svg('polyline', { points: points.map((point) => point.join(',')).join(' ') }),
+        ...points.map(([cx, cy]) => svg('circle', { cx, cy, r: list.length > 40 ? 1.5 : 3.5, class: 'weight-dot' }))),
+      h('p', { class: 'muted' }, tr('Najnižšia {0}, najvyššia {1}, zmena {2}.', kilograms(low), kilograms(high),
+        `${change > 0 ? '+' : ''}${kilograms(change)}`))));
+  }).catch(() => {}); // váha je len doplnok štatistík
+  return box;
 }
 
 function pdfCard({ range, result, records, athlete }) {

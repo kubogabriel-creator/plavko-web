@@ -1,6 +1,7 @@
 // Číta a zapisuje tréningy v Intervals.icu osobným API kľúčom.
 import { parseGym } from './gym.js';
 import { tr } from './i18n.js';
+import { eventFrom, isRace, raceFrom } from './races.js';
 import { parseWorkout } from './parser.js';
 
 export class IntervalsError extends Error {
@@ -30,6 +31,34 @@ export class IntervalsClient {
       this.#request('athlete/0/events', { query: { oldest, newest } }),
     ]);
     return mergeTrainings(activities, events.filter((e) => !e.category || e.category === 'WORKOUT'));
+  }
+
+  /** Preteky z kalendára, zoradené podľa dátumu. */
+  async races(oldest, newest) {
+    const events = await this.#request('athlete/0/events', { query: { oldest, newest, category: 'RACE_A,RACE_B,RACE_C' } });
+    return events.filter(isRace).map(raceFrom).sort((a, b) => a.day.localeCompare(b.day));
+  }
+
+  /** Nové preteky, alebo zmena existujúcich podľa `race.id`. */
+  saveRace(race) {
+    return race.id
+      ? this.#request(eventPath(race.id), { method: 'PUT', body: eventFrom(race) })
+      : this.#request('athlete/0/events', { method: 'POST', body: { ...eventFrom(race), external_id: OWN + crypto.randomUUID() } });
+  }
+
+  async removeRace(race) {
+    if (!race.own) throw new IntervalsError(tr('Tieto preteky nevznikli v Plavku, zmaž ich v Intervals.icu.'));
+    await this.#request(eventPath(race.id), { method: 'DELETE' });
+  }
+
+  /** Váha po dňoch: { '2026-12-24': 72.4 }. */
+  async weights(oldest, newest) {
+    const days = await this.#request('athlete/0/wellness', { query: { oldest, newest, fields: 'id,weight' } });
+    return Object.fromEntries(days.filter((day) => day.weight > 0).map((day) => [day.id, day.weight]));
+  }
+
+  setWeight(day, weight) {
+    return this.#request(`athlete/0/wellness/${encodeURIComponent(day)}`, { method: 'PUT', body: { weight } });
   }
 
   /** Úseky z hodiniek. */

@@ -13,6 +13,13 @@ export function h(tag, props = {}, ...children) {
   return node;
 }
 
+export function svg(tag, props, ...children) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(props)) node.setAttribute(name, value);
+  node.append(...children);
+  return node;
+}
+
 export function show(...children) {
   root.replaceChildren(...children.flat().filter((child) => child instanceof Node));
 }

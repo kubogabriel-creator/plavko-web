@@ -1,10 +1,12 @@
-import { addDays, dayKey, fromKey, km, shortDate, startOfWeek, weekday } from './dates.js';
+import { addDays, dayKey, fromKey, kilograms, km, shortDate, startOfWeek, weekday } from './dates.js';
 import { clearDraft, copyForm, draftOf, getDraft, newDraft, showEditor } from './editor.js';
 import { formatSet, parseGym } from './gym.js';
 import { heartCards } from './heart.js';
-import { LOCALE, language, tr } from './i18n.js';
+import { LOCALE, decimal, language, tr } from './i18n.js';
 import { IntervalsClient } from './intervals.js';
 import { describeSet, formatDuration } from './parser.js';
+import { raceCalendar } from './races-view.js';
+import { countdown, mainRace } from './races.js';
 import { getRecords, showRecords } from './records-view.js';
 import { applyLook } from './settings.js';
 import { showSettings } from './settings-view.js';
@@ -22,6 +24,9 @@ const TYPES = { swim: 'Swim', gym: 'WeightTraining', cardio: 'Other' }; // čo s
 let client = null;
 let monday = startOfWeek(new Date());
 let trainings = [];
+let weights = null; // váha po dňoch, null = nenačítaná
+let weightDay = null; // deň s otvoreným zápisom váhy
+let races = [];
 let request = 0; // odpoveď staršieho načítania sa zahodí
 
 // MARK: Obrazovky
@@ -30,11 +35,16 @@ const nav = (current) => tabBar({
   Tréningy: showWeek, Štatistiky: openStats, Rekordy: () => openRecords(), Nastavenia: openSettings,
 }, current);
 
-const openRecords = (message = '') => { leaveWeek(); showRecords({ nav: nav('Rekordy'), message }); };
+const openRecords = (message = '') => {
+  leaveWeek();
+  showRecords({
+    nav: nav('Rekordy'), message, calendar: raceCalendar({ client, load: loadRaces, changed: () => { racesLoaded = null; } }),
+  });
+};
 const openStats = () => {
   leaveWeek();
   showStats({
-    history, records: getRecords, athlete: athleteName(), nav: nav('Štatistiky'),
+    history, weights: (start, end) => client.weights(dayKey(start), dayKey(end)), records: getRecords, athlete: athleteName(), nav: nav('Štatistiky'),
     onerror: (error) => error.invalidKey && (showConnect(error.message), true),
   });
 };
@@ -59,6 +69,22 @@ async function history(wanted) {
   return loaded.flat();
 }
 
+/** Preteky od minulého roka po budúcu sezónu. */
+let racesLoaded = null;
+function loadRaces() {
+  if (!racesLoaded) {
+    const today = new Date();
+    racesLoaded = client.races(dayKey(addDays(today, -365)), dayKey(addDays(today, 730)));
+    racesLoaded.catch(() => { racesLoaded = null; });
+  }
+  return racesLoaded;
+}
+
+function clearCaches() {
+  years.clear();
+  racesLoaded = null;
+}
+
 function openEditor(draft, training) {
   leaveWeek();
   showEditor({
@@ -69,9 +95,11 @@ function openEditor(draft, training) {
 
 /** Po zápise zahodí staré dáta a otvorí týždeň so zmeneným dňom. */
 function changed(day) {
-  years.clear();
+  clearCaches();
   monday = startOfWeek(fromKey(day));
   trainings = [];
+  weights = null;
+  weightDay = null;
   showWeek();
   scrollTo(0, 0);
 }
@@ -127,7 +155,7 @@ function disconnect() {
   localStorage.removeItem(NAME);
   client = null;
   trainings = [];
-  years.clear();
+  clearCaches();
   clearDraft();
   request++;
   showConnect();
@@ -143,9 +171,13 @@ function showWeek() {
 async function loadWeek() {
   const current = ++request;
   try {
-    const loaded = await client.trainings(dayKey(monday), dayKey(addDays(monday, 6)));
+    const [first, last] = [dayKey(monday), dayKey(addDays(monday, 6))];
+    // Váha a preteky sú doplnok, ich výpadok nesmie skryť tréningy.
+    const loaded = await Promise.all([
+      client.trainings(first, last), client.weights(first, last).catch(() => null), loadRaces().catch(() => []),
+    ]);
     if (current !== request) return;
-    trainings = loaded;
+    [trainings, weights, races] = loaded;
     renderWeek();
   } catch (error) {
     if (current !== request) return;
@@ -157,6 +189,8 @@ async function loadWeek() {
 function moveWeek(weeks) {
   monday = addDays(monday, 7 * weeks);
   trainings = [];
+  weights = null;
+  weightDay = null;
   showWeek();
 }
 
@@ -183,6 +217,7 @@ function renderWeek({ loading = false, error = '' } = {}) {
       h('div', {}, h('strong', {}, `${shortDate(monday)} – ${shortDate(addDays(monday, 6))}`),
         h('span', { class: 'muted', role: 'status' }, summary)),
       h('button', { 'aria-label': tr('Nasledujúci týždeň'), onclick: () => moveWeek(1) }, '›')),
+    raceBanner(),
     h('div', { class: 'strip' }, days.map(({ date, items, meters, key }) => {
       const kind = !items.length ? '' : items.some((t) => t.kind === 'swim') ? 'swim' : 'gym';
       return h('a', { href: `#d-${key}`, class: `${kind}${key === today ? ' today' : ''}` },
@@ -192,11 +227,48 @@ function renderWeek({ loading = false, error = '' } = {}) {
     error && h('div', { class: 'card' }, h('p', { class: 'warn', role: 'alert' }, error),
       h('button', { onclick: showWeek }, tr('Skúsiť znova'))),
     ...days.map(({ date, items, key }) => h('section', { id: `d-${key}`, class: items.length ? 'card' : 'card free' },
-      h('h2', {}, `${weekday(date, 'long')} ${shortDate(date)}`, !items.length && !loading && !error
-        && h('span', { class: 'muted' }, tr('voľno'))),
+      h('h2', {}, `${weekday(date, 'long')} ${shortDate(date)}`, !items.length && !racesOn(key).length && !loading && !error
+        && h('span', { class: 'muted' }, tr('voľno')), weights && key <= today && key !== weightDay && weightButton(key)),
+      key === weightDay && weightForm(key),
+      racesOn(key).map((race) => h('button', { class: 'row race-row', onclick: () => openRecords() },
+        h('span', { class: 'what' }, h('b', {}, race.name), h('small', {}, tr('Preteky'))), h('span', { class: 'amount' }, '🏁'))),
       items.map(trainingRow))),
     nav('Tréningy'),
   );
+}
+
+const racesOn = (day) => races.filter((race) => race.day <= day && day <= race.endDay);
+
+function raceBanner() {
+  const race = mainRace(races);
+  return race && h('button', { class: 'banner', onclick: () => openRecords() },
+    h('span', {}, `🏁 ${race.name}`), h('b', {}, countdown(race)));
+}
+
+const weightButton = (day) => h('button', {
+  class: 'weight', 'aria-label': tr('Váha'), onclick: () => { weightDay = day; renderWeek(); document.getElementById('f-weight').focus(); },
+}, weights[day] ? kilograms(weights[day]) : tr('+ váha'));
+
+function weightForm(day) {
+  const input = h('input', { id: 'f-weight', inputmode: 'decimal', placeholder: 'kg', 'aria-label': tr('Váha v kg'), autocomplete: 'off' });
+  input.value = weights[day] ? decimal(Math.round(weights[day] * 10) / 10) : '';
+  const button = h('button', { class: 'primary' }, tr('Uložiť'));
+  const status = h('p', { class: 'warn', role: 'alert' });
+  const form = h('form', { class: 'form weight-form' }, h('div', { class: 'trio' }, input, button,
+    h('button', { type: 'button', onclick: () => { weightDay = null; renderWeek(); } }, tr('Zrušiť'))), status);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    run(button, status, async () => {
+      const value = Number(input.value.trim().replace(',', '.'));
+      if (!(value >= 25 && value <= 250)) throw new Error(tr('Zadaj váhu v kg, napríklad 72,4.'));
+      await client.setWeight(day, value);
+      if (weightDay !== day) return; // medzitým sa otvoril iný týždeň
+      weights[day] = value;
+      weightDay = null;
+      if (root.querySelector('.strip')) renderWeek();
+    });
+  });
+  return form;
 }
 
 async function resumeDraft(draft) {
@@ -299,7 +371,7 @@ function ratingCard(activity) {
       try {
         await client.rate(activity.id, { [field]: value });
         activity[field] = value;
-        years.clear();
+        clearCaches();
       } catch (error) {
         status.textContent = tr('Neuložené: {0}', error.message);
       }
@@ -358,8 +430,8 @@ function intervalList(intervals) {
 // Po návrate do appky z pozadia načíta nové tréningy, ak je otvorený týždeň.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !client) return;
-  years.clear();
-  if (root.querySelector('.strip')) loadWeek();
+  clearCaches();
+  if (root.querySelector('.strip') && !weightDay) loadWeek();
 });
 
 document.documentElement.lang = language;
