@@ -6,8 +6,8 @@ import { LOCALE, decimal, language, tr } from './i18n.js';
 import { IntervalsClient } from './intervals.js';
 import { describeSet, formatDuration } from './parser.js';
 import { raceCalendar } from './races-view.js';
-import { countdown, mainRace } from './races.js';
-import { getRecords, showRecords } from './records-view.js';
+import { countdown, mainRace, raceToRefresh } from './races.js';
+import { getRecords, recordsLoadedOn, showRecords } from './records-view.js';
 import { applyLook } from './settings.js';
 import { showSettings } from './settings-view.js';
 import { showStats } from './stats-view.js';
@@ -35,10 +35,10 @@ const nav = (current) => tabBar({
   Tréningy: showWeek, Štatistiky: openStats, Rekordy: () => openRecords(), Nastavenia: openSettings,
 }, current);
 
-const openRecords = (message = '') => {
+const openRecords = (message = '', openImport = false) => {
   leaveWeek();
   showRecords({
-    nav: nav('Rekordy'), message, calendar: raceCalendar({ client, load: loadRaces, changed: () => { racesLoaded = null; } }),
+    nav: nav('Rekordy'), message, openImport, calendar: raceCalendar({ client, load: loadRaces, changed: () => { racesLoaded = null; } }),
   });
 };
 const openStats = () => {
@@ -217,7 +217,7 @@ function renderWeek({ loading = false, error = '' } = {}) {
       h('div', {}, h('strong', {}, `${shortDate(monday)} – ${shortDate(addDays(monday, 6))}`),
         h('span', { class: 'muted', role: 'status' }, summary)),
       h('button', { 'aria-label': tr('Nasledujúci týždeň'), onclick: () => moveWeek(1) }, '›')),
-    raceBanner(),
+    raceBanner(), recordsReminder(),
     h('div', { class: 'strip' }, days.map(({ date, items, meters, key }) => {
       const kind = !items.length ? '' : items.some((t) => t.kind === 'swim') ? 'swim' : 'gym';
       return h('a', { href: `#d-${key}`, class: `${kind}${key === today ? ' today' : ''}` },
@@ -243,6 +243,13 @@ function raceBanner() {
   const race = mainRace(races);
   return race && h('button', { class: 'banner', onclick: () => openRecords() },
     h('span', {}, `🏁 ${race.name}`), h('b', {}, countdown(race)));
+}
+
+/** Po pretekoch pripomenie obnovu rekordov, kým ju človek nespraví. */
+function recordsReminder() {
+  const race = raceToRefresh(races, recordsLoadedOn());
+  return race && h('button', { class: 'banner', onclick: () => openRecords('', true) },
+    h('span', {}, tr('Po pretekoch {0} si obnov rekordy', race.name)), h('b', {}, '›'));
 }
 
 const weightButton = (day) => h('button', {

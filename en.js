@@ -78,11 +78,14 @@ export const EN = {
   'Osobné rekordy z tohto obdobia': 'Personal records from this period', 'medzičas': 'split', 'V tomto období nie sú žiadne tréningy.': 'There are no workouts in this period.',
   'Január': 'January', 'Február': 'February', 'Marec': 'March', 'Apríl': 'April', 'Máj': 'May', 'Jún': 'June', 'Júl': 'July', 'Október': 'October',
   // Rekordy
+  'Načítané rekordy: {0}, nové alebo rýchlejšie: {1}.': 'Records loaded: {0}, new or faster: {1}.', 'Obnoviť zo swimrankings.net': 'Refresh from swimrankings.net',
+  'Naposledy obnovené {0}.': 'Last refreshed {0}.', 'Podrž prst na texte, daj Vybrať všetko a Kopírovať.': 'Press and hold on the text, choose Select All, then Copy.',
+  'Vráť sa sem a ťukni na Vložiť skopírované.': 'Come back here and tap Paste copied text.', 'Vložiť skopírované': 'Paste copied text', 'Alebo vlož text sem': 'Or paste the text here',
+  'Schránku sa nepodarilo prečítať. Vlož text do poľa nižšie.': 'The clipboard could not be read. Paste the text into the field below.', 'Po pretekoch {0} si obnov rekordy': 'Refresh your records after {0}',
   'Osobné rekordy': 'Personal records', 'Bazén': 'Pool', 'Preteky': 'Races', 'Medzičasy z dlhších tratí': 'Splits from longer races', 'Zatiaľ tu nie sú žiadne rekordy.': 'No records here yet.',
   'Zmazať?': 'Delete?', 'svoj profil na swimrankings.net': 'your profile on swimrankings.net', 'Sem vlož skopírovaný text': 'Paste the copied text here',
-  'V texte som nenašiel žiadny rekord. Skopíruj celú stránku profilu.': 'No records found in the text. Copy the whole profile page.', 'Načítané rekordy: {0}.': 'Records loaded: {0}.',
-  'Načítať zo swimrankings.net': 'Load from swimrankings.net', 'Číslo profilu': 'Profile number', 'napr. 1234567': 'e.g. 1234567', 'Skopírovaná stránka': 'Copied page',
-  ', podrž prst na texte, daj Vybrať všetko a Kopírovať.': ', press and hold on the text, choose Select All, then Copy.',
+  'V texte som nenašiel žiadny rekord. Skopíruj celú stránku profilu.': 'No records found in the text. Copy the whole profile page.', 
+  'Číslo profilu': 'Profile number', 'napr. 1234567': 'e.g. 1234567', 
   'Vzdialenosť (m)': 'Distance (m)', 'Štýl': 'Stroke', 'Dátum': 'Date', 'Uložiť rekord': 'Save record', 'Rekord je uložený.': 'Record saved.', 'Pridať rekord ručne': 'Add a record manually',
   'Čas zapíš ako 54,30 alebo 1:55,64.': 'Write the time as 54.30 or 1:55.64.', '1:55,64': '1:55.64', 'Uložený rekord {0} je rýchlejší.': 'The saved record {0} is faster.',
   // Váha a preteky

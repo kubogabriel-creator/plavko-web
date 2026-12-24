@@ -1,4 +1,4 @@
-import { fromKey, longDate } from './dates.js';
+import { dayKey, fromKey, longDate } from './dates.js';
 import { language, tr } from './i18n.js';
 import { STROKES } from './parser.js';
 import { formatTime, mergeRecords, parseRecords, parseTime, recordKey } from './records.js';
@@ -6,12 +6,15 @@ import { load, save } from './storage.js';
 import { confirmButton, h, show, tabs } from './ui.js';
 
 const KEY = 'plavko.records';
+const LOADED_ON = 'plavko.recordsLoadedOn';
 const SOURCE = 'https://www.swimrankings.net/svk.php?language=sk&page=athleteDetail&athleteId=';
 const state = { pool: '50' };
 
 export const getRecords = () => load(KEY, []);
+/** Deň posledného načítania rekordov, prázdny, keď ešte neprebehlo. */
+export const recordsLoadedOn = () => load(LOADED_ON, '');
 
-export function showRecords({ nav, calendar, message = '' }) {
+export function showRecords({ nav, calendar, message = '', openImport = false }) {
   const again = (text) => showRecords({ nav, calendar, message: text });
   const records = getRecords();
   const visible = records.filter((record) => String(record.pool) === state.pool);
@@ -32,10 +35,11 @@ export function showRecords({ nav, calendar, message = '' }) {
     table(tr('Preteky'), visible.filter((record) => !record.lap)),
     table(tr('Medzičasy z dlhších tratí'), visible.filter((record) => record.lap)),
     !visible.length && h('p', { class: 'muted' }, tr('Zatiaľ tu nie sú žiadne rekordy.')),
-    importForm(records, again), manualForm(records, again), nav);
+    importForm(records, again, openImport), manualForm(records, again), nav);
+  if (openImport) document.getElementById('records-import').scrollIntoView({ block: 'start' });
 }
 
-function importForm(records, again) {
+function importForm(records, again, open) {
   const link = h('a', { target: '_blank', rel: 'noopener' }, tr('svoj profil na swimrankings.net'));
   const id = h('input', { id: 'r-id', inputmode: 'numeric', placeholder: tr('napr. 1234567') });
   id.value = load('plavko.swimrankings', '');
@@ -44,18 +48,33 @@ function importForm(records, again) {
   id.addEventListener('input', () => { save('plavko.swimrankings', id.value.trim()); sync(); });
   const area = h('textarea', { id: 'r-text', rows: 4, placeholder: tr('Sem vlož skopírovaný text') });
   const status = h('p', { class: 'warn', role: 'alert' });
-  area.addEventListener('input', () => {
-    if (!area.value.trim()) return;
-    const found = parseRecords(area.value);
+  const read = (text) => {
+    const found = parseRecords(text);
     if (!found.length) { status.textContent = tr('V texte som nenašiel žiadny rekord. Skopíruj celú stránku profilu.'); return; }
-    save(KEY, mergeRecords(records, found));
-    again(tr('Načítané rekordy: {0}.', found.length));
-  });
-  return h('details', { class: 'card', open: !records.length }, h('summary', {}, tr('Načítať zo swimrankings.net')),
+    const merged = mergeRecords(records, found);
+    const improved = merged.filter((record) => !records.some((old) => recordKey(old) === recordKey(record) && old.seconds <= record.seconds));
+    save(KEY, merged);
+    save(LOADED_ON, dayKey(new Date()));
+    again(tr('Načítané rekordy: {0}, nové alebo rýchlejšie: {1}.', found.length, improved.length));
+  };
+  area.addEventListener('input', () => { if (area.value.trim()) read(area.value); });
+  const paste = h('button', { type: 'button', class: 'primary', onclick: async () => {
+    try {
+      read(await navigator.clipboard.readText());
+    } catch {
+      status.textContent = tr('Schránku sa nepodarilo prečítať. Vlož text do poľa nižšie.');
+    }
+  } }, tr('Vložiť skopírované'));
+  const loadedOn = recordsLoadedOn();
+  return h('details', { class: 'card', id: 'records-import', open: open || !records.length },
+    h('summary', {}, tr('Obnoviť zo swimrankings.net')),
     h('div', { class: 'form' },
+      loadedOn && h('p', { class: 'muted' }, tr('Naposledy obnovené {0}.', longDate(fromKey(loadedOn)))),
       h('label', { for: 'r-id' }, tr('Číslo profilu'), id),
-      h('p', {}, tr('Otvor '), link, tr(', podrž prst na texte, daj Vybrať všetko a Kopírovať.')),
-      h('label', { for: 'r-text' }, tr('Skopírovaná stránka'), area), status));
+      h('ol', {}, h('li', {}, tr('Otvor '), link, '.'),
+        h('li', {}, tr('Podrž prst na texte, daj Vybrať všetko a Kopírovať.')), h('li', {}, tr('Vráť sa sem a ťukni na Vložiť skopírované.'))),
+      paste, status,
+      h('label', { for: 'r-text' }, tr('Alebo vlož text sem'), area)));
 }
 
 function manualForm(records, again) {

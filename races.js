@@ -31,6 +31,10 @@ export const mainRace = (races, today) => {
   return next.find((race) => race.priority === 'A') ?? next[0] ?? null;
 };
 
+/** Posledné skončené preteky, po ktorých sa rekordy ešte neobnovili. Bez prvého načítania nepripomína. */
+export const raceToRefresh = (races, loadedOn, today = dayKey(new Date())) => (loadedOn
+  ? races.findLast((race) => race.endDay < today && race.endDay >= loadedOn) ?? null : null);
+
 /** „o 23 dní“, „zajtra“, „dnes“, „prebieha“ */
 export function countdown(race, today = dayKey(new Date())) {
   const days = daysBetween(fromKey(today), fromKey(race.day));
