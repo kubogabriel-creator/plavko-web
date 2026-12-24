@@ -60,9 +60,9 @@ export function restoreBackup(text) {
   return records.length;
 }
 
-const isRecord = (record) => record && [25, 50].includes(record.pool) && Number.isInteger(record.distance) && record.distance > 0
+export const isRecord = (record) => record && [25, 50].includes(record.pool) && Number.isInteger(record.distance) && record.distance > 0
   && ['free', 'back', 'breast', 'fly', 'medley'].includes(record.stroke) && Number.isFinite(record.seconds) && record.seconds > 0
   && typeof record.lap === 'boolean' && /^\d{4}-\d{2}-\d{2}$/.test(record.day) && typeof record.meet === 'string';
 
-const areZones = (zones) => Array.isArray(zones?.lows) && zones.lows.length === 5
+export const areZones = (zones) => Array.isArray(zones?.lows) && zones.lows.length === 5
   && [...zones.lows, zones.max].every((value, i, all) => Number.isInteger(value) && value >= 40 && value <= 240 && (!i || value > all[i - 1]));

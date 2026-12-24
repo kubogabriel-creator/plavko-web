@@ -6,5 +6,9 @@ export function load(key, fallback) {
     return fallback;
   }
 }
-export const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
-export const forget = (key) => localStorage.removeItem(key);
+
+let notify = () => {};
+/** `listener(key)` sa zavolá po každej zmene uloženého záznamu. */
+export const onChange = (listener) => { notify = listener; };
+export const save = (key, value) => { localStorage.setItem(key, JSON.stringify(value)); notify(key); };
+export const forget = (key) => { localStorage.removeItem(key); notify(key); };

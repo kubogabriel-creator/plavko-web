@@ -8,12 +8,13 @@ import { LOCALE, language, tr } from './i18n.js';
 import { IntervalsClient } from './intervals.js';
 import { describeSet, formatDuration } from './parser.js';
 import { raceCalendar } from './races-view.js';
-import { getRaces, importRaces } from './races-store.js';
+import { getRaces, importRaces, racesImported } from './races-store.js';
 import { countdown, mainRace, programOf, raceToRefresh, racesBetween } from './races.js';
 import { getRecords, recordsLoadedOn, showRecords } from './records-view.js';
 import { applyLook } from './settings.js';
 import { showSettings } from './settings-view.js';
 import { showStats } from './stats-view.js';
+import { createSync } from './sync.js';
 import { back, confirmButton, h, root, run, show, tabBar, tabs } from './ui.js';
 import { wheel } from './wheel.js';
 
@@ -32,6 +33,7 @@ let weights = null; // váha po dňoch, null = nenačítaná
 let weightDay = null; // deň s otvoreným zápisom váhy
 let weightDraft = 0; // váha na kolieskach v stovkách gramov
 let races = [];
+const sync = createSync({ getClient: () => client, onreceived: refresh });
 let request = 0; // odpoveď staršieho načítania sa zahodí
 
 // MARK: Obrazovky
@@ -56,7 +58,7 @@ const openStats = () => {
 const athleteName = () => localStorage.getItem(NAME) ?? '';
 const openSettings = () => {
   leaveWeek();
-  showSettings({ nav: nav('Nastavenia'), athlete: athleteName(), disconnect });
+  showSettings({ nav: nav('Nastavenia'), athlete: athleteName(), disconnect, sync });
 };
 const leaveWeek = () => { request++; };
 
@@ -76,6 +78,8 @@ async function history(wanted) {
 
 /** Preteky zo zariadenia. Prvýkrát prevezme aj tie, čo staršia verzia uložila do Intervals.icu. */
 async function loadRaces() {
+  // Preteky zmazané na druhom zariadení sa nesmú prevziať znova.
+  if (!racesImported()) await sync.quietly();
   const today = new Date();
   await importRaces(() => client.races(dayKey(addDays(today, -365)), dayKey(addDays(today, 730)))).catch(() => {});
   return getRaces();
@@ -100,6 +104,18 @@ function changed(day) {
   scrollTo(0, 0);
 }
 
+/** Ukáže údaje, ktoré prišli z druhého zariadenia; rozpísaný formulár neprekreslí. */
+function refresh() {
+  const busy = weightDay || root.querySelector('.race-day') || document.activeElement?.matches('input, textarea, select');
+  if (busy) return;
+  const current = root.querySelector('.bar [aria-current=page]')?.textContent;
+  const { scrollY } = window;
+  if (root.querySelector('.strip')) loadWeek();
+  else if (current === tr('Rekordy')) openRecords();
+  else if (current === tr('Nastavenia')) openSettings();
+  scrollTo(0, scrollY);
+}
+
 // MARK: Pripojenie
 
 function showConnect(message = '') {
@@ -122,6 +138,7 @@ function showConnect(message = '') {
       localStorage.setItem(KEY, key);
       localStorage.setItem(NAME, athlete.name || athlete.id);
       client = candidate;
+      sync.quietly();
       showWeek();
     } catch (error) {
       status.textContent = error.message;
@@ -153,6 +170,7 @@ function disconnect() {
   trainings = [];
   years.clear();
   clearDraft();
+  sync.reset();
   request++;
   showConnect();
 }
@@ -444,7 +462,9 @@ function intervalList(intervals) {
 
 // Po návrate do appky z pozadia načíta nové tréningy, ak je otvorený týždeň.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !client) return;
+  if (!client) return;
+  if (document.hidden) return sync.flush();
+  sync.quietly();
   years.clear();
   if (root.querySelector('.strip') && !weightDay) loadWeek();
 });
@@ -454,6 +474,7 @@ applyLook();
 const saved = localStorage.getItem(KEY);
 if (saved) {
   client = new IntervalsClient(saved);
+  sync.quietly();
   const restored = sessionStorage.getItem('plavko.restored');
   sessionStorage.removeItem('plavko.restored');
   if (restored === null) showWeek();

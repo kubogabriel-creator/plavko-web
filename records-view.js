@@ -23,7 +23,7 @@ export function showRecords({ nav, calendar, message = '', openImport = false })
       h('span', {}, `${record.distance} m ${STROKES[record.stroke]}`), h('b', {}, formatTime(record.seconds)),
       h('small', { class: 'muted' }, [longDate(fromKey(record.day)), record.meet].filter(Boolean).join(' · ')),
       confirmButton('✕', tr('Zmazať?'), () => {
-        save(KEY, records.filter((other) => recordKey(other) !== recordKey(record)));
+        save(KEY, getRecords().filter((other) => recordKey(other) !== recordKey(record)));
         again();
       })))));
 
@@ -35,7 +35,7 @@ export function showRecords({ nav, calendar, message = '', openImport = false })
     table(tr('Preteky'), visible.filter((record) => !record.lap)),
     table(tr('Medzičasy z dlhších tratí'), visible.filter((record) => record.lap)),
     !visible.length && h('p', { class: 'muted' }, tr('Zatiaľ tu nie sú žiadne rekordy.')),
-    importForm(records, again, openImport), manualForm(records, again), nav);
+    importForm(records, again, openImport), manualForm(again), nav);
   if (openImport) document.getElementById('records-import').scrollIntoView({ block: 'start' });
 }
 
@@ -51,6 +51,7 @@ function importForm(records, again, open) {
   const read = (text) => {
     const found = parseRecords(text);
     if (!found.length) { status.textContent = tr('V texte som nenašiel žiadny rekord. Skopíruj celú stránku profilu.'); return; }
+    const records = getRecords(); // medzitým mohli prísť z druhého zariadenia
     const merged = mergeRecords(records, found);
     const improved = merged.filter((record) => !records.some((old) => recordKey(old) === recordKey(record) && old.seconds <= record.seconds));
     save(KEY, merged);
@@ -77,7 +78,7 @@ function importForm(records, again, open) {
       h('label', { for: 'r-text' }, tr('Alebo vlož text sem'), area)));
 }
 
-function manualForm(records, again) {
+function manualForm(again) {
   const select = (id, options) => h('select', { id }, Object.entries(options).map(([value, text]) => h('option', { value }, text)));
   const distance = h('input', { id: 'm-distance', type: 'number', inputmode: 'numeric', min: 25, max: 25000, required: true });
   const stroke = select('m-stroke', STROKES);
@@ -96,6 +97,7 @@ function manualForm(records, again) {
     const record = {
       distance: Number(distance.value), stroke: stroke.value, lap: false, pool: Number(pool.value), seconds, day: day.value, meet: '',
     };
+    const records = getRecords();
     const old = records.find((other) => recordKey(other) === recordKey(record));
     if (old && old.seconds < seconds) { status.textContent = tr('Uložený rekord {0} je rýchlejší.', formatTime(old.seconds)); return; }
     save(KEY, mergeRecords(records, [record]));

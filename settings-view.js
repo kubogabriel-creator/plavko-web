@@ -1,16 +1,16 @@
 import { dayKey } from './dates.js';
 import { zoneSettings } from './heart.js';
-import { LANGUAGES, language, setLanguage, tr } from './i18n.js';
+import { LANGUAGES, LOCALE, language, setLanguage, tr } from './i18n.js';
 import { PDF_PARTS, TEXT_SIZES, THEMES, applyLook, changeSettings, createBackup, getSettings, restoreBackup } from './settings.js';
-import { confirmButton, h, shareFile, show, tabs } from './ui.js';
+import { confirmButton, h, run, shareFile, show, tabs } from './ui.js';
 
-export function showSettings({ nav, athlete, disconnect }) {
+export function showSettings({ nav, athlete, disconnect, sync }) {
   const settings = getSettings();
   const change = (changes) => {
     const { scrollY } = window;
     changeSettings(changes);
     applyLook();
-    showSettings({ nav, athlete, disconnect });
+    showSettings({ nav, athlete, disconnect, sync });
     scrollTo(0, scrollY);
   };
   show(
@@ -27,6 +27,7 @@ export function showSettings({ nav, athlete, disconnect }) {
       h('p', { class: 'muted' }, tr('Použije sa, keď bazén nenapíšeš do popisu (napríklad „p25“).'))),
     pdfCard(settings, athlete),
     zoneSettings(),
+    syncCard(sync),
     backupCard(),
     h('section', { class: 'card' }, h('h2', {}, tr('Účet')),
       h('p', {}, tr('Pripojený: {0}', athlete)),
@@ -55,6 +56,20 @@ function pdfCard(settings, athlete) {
     h('div', { class: 'form' }, h('label', { for: 's-name' }, tr('Meno v hlavičke'), name), boxes));
 }
 
+function syncCard(sync) {
+  const when = h('p', { role: 'status' });
+  const status = h('p', { class: 'warn', role: 'alert' });
+  const draw = () => {
+    const time = sync.lastTime();
+    when.textContent = time ? tr('Naposledy prenesené {0}.', new Date(time).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' }))
+      : tr('Zatiaľ neprenesené.');
+  };
+  draw();
+  return h('section', { class: 'card' }, h('h2', {}, tr('Prenos medzi zariadeniami')),
+    h('p', { class: 'muted' }, tr('Preteky, rekordy, zóny, predvolený bazén a nastavenia PDF sa prenášajú samé cez poznámku „Plavko“ v Intervals.icu (1. 1. 2020). Môže ju vidieť aj tréner s prístupom k tvojmu kalendáru.')),
+    when, h('button', { onclick: ({ target }) => run(target, status, async () => { await sync.now(); draw(); }) }, tr('Preniesť teraz')), status);
+}
+
 function backupCard() {
   const status = h('p', { role: 'status' });
   const picker = h('input', { type: 'file', id: 's-backup', accept: '.txt,.json,text/plain,application/json' });
@@ -70,7 +85,7 @@ function backupCard() {
   });
   const share = () => shareFile(new File([createBackup()], `Plavko-zaloha-${dayKey(new Date())}.txt`, { type: 'text/plain' }));
   return h('section', { class: 'card' }, h('h2', {}, tr('Záloha')),
-    h('p', { class: 'muted' }, tr('Preteky, rekordy, zóny a nastavenia preneseš na druhé zariadenie. Tréningy sú v Intervals.icu a API kľúč v zálohe nie je.')),
+    h('p', { class: 'muted' }, tr('Preteky, rekordy, zóny a nastavenia v súbore. Tréningy sú v Intervals.icu a API kľúč v zálohe nie je.')),
     h('button', { onclick: share }, tr('Uložiť alebo poslať zálohu')),
     h('label', { class: 'button', for: 's-backup' }, tr('Obnoviť zo zálohy'), picker), status);
 }

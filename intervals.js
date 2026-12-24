@@ -11,6 +11,7 @@ export class IntervalsError extends Error {
   }
 }
 
+const [SYNC_ID, SYNC_DAY] = ['plavko-sync', '2020-01-01']; // starý deň, aby poznámka nezavadzala v kalendári
 const OWN = 'plavko-'; // external_id tréningov vytvorených v Plavku
 
 export class IntervalsClient {
@@ -43,6 +44,20 @@ export class IntervalsClient {
   async weights(oldest, newest) {
     const days = await this.#request('athlete/0/wellness', { query: { oldest, newest, fields: 'id,weight' } });
     return Object.fromEntries(days.filter((day) => day.weight > 0).map((day) => [day.id, day.weight]));
+  }
+
+  /** Poznámka, cez ktorú si Plavko prenáša údaje medzi zariadeniami. */
+  async syncNote() {
+    const events = await this.#request('athlete/0/events', { query: { oldest: SYNC_DAY, newest: SYNC_DAY, category: 'NOTE' } });
+    return events.filter((event) => event.external_id === SYNC_ID || event.description?.includes('\nplavko:')).sort((a, b) => a.id - b.id)[0] ?? null;
+  }
+
+  saveSyncNote(id, description) {
+    if (id) return this.#request(eventPath(id), { method: 'PUT', body: { description } });
+    return this.#request('athlete/0/events', {
+      method: 'POST',
+      body: { category: 'NOTE', name: 'Plavko', start_date_local: `${SYNC_DAY}T00:00:00`, external_id: SYNC_ID, description },
+    });
   }
 
   setWeight(day, weight) {
