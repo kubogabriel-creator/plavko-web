@@ -1,6 +1,7 @@
 // Číta voľný zápis tréningu z popisu v Intervals.icu.
 // Rovnaké pravidlá ako PlavkoCore/WorkoutParser.swift; pri zmene uprav oboje.
 import { tr } from './i18n.js';
+import { getSettings } from './settings.js';
 
 export const STROKES = { free: tr('kraul'), back: tr('znak'), breast: tr('prsia'), fly: tr('motýlik'), medley: tr('polohové') };
 const EQUIPMENT = {
@@ -44,7 +45,7 @@ const HEADER_WORDS = [
 ];
 
 export function parseWorkout(text) {
-  const result = { poolLength: 50, declaredMeters: null, lines: [] };
+  const result = { poolLength: getSettings().pool, declaredMeters: null, lines: [] };
   const groups = [];            // násobky otvorených zátvoriek `3x (`
   let blockRounds = 1;          // násobok po riadku `X2`
   let blockHasSets = false;

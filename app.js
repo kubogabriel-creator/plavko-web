@@ -6,6 +6,7 @@ import { LOCALE, language, tr } from './i18n.js';
 import { IntervalsClient } from './intervals.js';
 import { describeSet, formatDuration } from './parser.js';
 import { getRecords, showRecords } from './records-view.js';
+import { applyLook } from './settings.js';
 import { showSettings } from './settings-view.js';
 import { showStats } from './stats-view.js';
 import { back, confirmButton, h, root, run, show, tabBar, tabs } from './ui.js';
@@ -26,20 +27,21 @@ let request = 0; // odpoveď staršieho načítania sa zahodí
 // MARK: Obrazovky
 
 const nav = (current) => tabBar({
-  Tréningy: showWeek, Štatistiky: openStats, Rekordy: openRecords, Nastavenia: openSettings,
+  Tréningy: showWeek, Štatistiky: openStats, Rekordy: () => openRecords(), Nastavenia: openSettings,
 }, current);
 
-const openRecords = () => { leaveWeek(); showRecords({ nav: nav('Rekordy') }); };
+const openRecords = (message = '') => { leaveWeek(); showRecords({ nav: nav('Rekordy'), message }); };
 const openStats = () => {
   leaveWeek();
   showStats({
-    history, records: getRecords, nav: nav('Štatistiky'),
+    history, records: getRecords, athlete: athleteName(), nav: nav('Štatistiky'),
     onerror: (error) => error.invalidKey && (showConnect(error.message), true),
   });
 };
+const athleteName = () => localStorage.getItem(NAME) ?? '';
 const openSettings = () => {
   leaveWeek();
-  showSettings({ nav: nav('Nastavenia'), athlete: localStorage.getItem(NAME) ?? '–', disconnect });
+  showSettings({ nav: nav('Nastavenia'), athlete: athleteName(), disconnect });
 };
 const leaveWeek = () => { request++; };
 
@@ -361,10 +363,14 @@ document.addEventListener('visibilitychange', () => {
 });
 
 document.documentElement.lang = language;
+applyLook();
 const saved = localStorage.getItem(KEY);
 if (saved) {
   client = new IntervalsClient(saved);
-  showWeek();
+  const restored = sessionStorage.getItem('plavko.restored');
+  sessionStorage.removeItem('plavko.restored');
+  if (restored === null) showWeek();
+  else openRecords(tr('Záloha je obnovená. Rekordy v nej: {0}.', restored));
 } else {
   showConnect();
 }

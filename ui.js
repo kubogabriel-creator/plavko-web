@@ -25,6 +25,17 @@ export const tabBar = (screens, current) => h('nav', { class: 'bar', 'aria-label
     'aria-current': name === current && 'page', onclick: () => { scrollTo(0, 0); open(); },
   }, tr(name))));
 
+/** Ponúkne súbor na uloženie alebo poslanie; bez zdieľania ho stiahne. */
+export async function shareFile(file) {
+  if (navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file] }).catch(() => {}); // zatvorenie ponuky nie je chyba
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  h('a', { href: url, download: file.name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 /** Prepínač s jednou aktívnou voľbou. */
 export function tabs(label, options, current, onselect) {
   return h('div', { class: 'tabs', role: 'group', 'aria-label': label }, Object.entries(options).map(([value, text]) =>

@@ -85,7 +85,7 @@ function chart(points, start, lows) {
   }, ...bands, svg('polyline', { points: line }), cursor, dot);
 
   const value = h('b');
-  const zoneName = h('span');
+  const zoneName = h('span', { class: 'chip' });
   const time = h('span', { class: 'muted' });
   let index = 0;
   const select = (next) => {
@@ -99,7 +99,7 @@ function chart(points, start, lows) {
     dot.setAttribute('cy', y(point.bpm));
     value.textContent = String(bpm[index]);
     zoneName.textContent = zone < 0 ? '' : tr('Zóna {0}', zone + 1);
-    zoneName.style.color = COLORS[zone] ?? '';
+    zoneName.style.background = COLORS[zone] ?? '';
     const clock = new Date(new Date(start).getTime() + point.seconds * 1000)
       .toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
     time.textContent = `${formatDuration(point.seconds - first)} · ${clock}`;

@@ -2,6 +2,7 @@ import { dayKey, fromKey, hours, km, longDate, period, shiftPeriod, shortDate } 
 import { tr } from './i18n.js';
 import { STROKES } from './parser.js';
 import { formatTime } from './records.js';
+import { getSettings } from './settings.js';
 import { GEAR, analyze, percent, trainingTimes, yearsOf } from './stats.js';
 import { h, run, show, tabs } from './ui.js';
 
@@ -9,8 +10,8 @@ const state = { type: 'week', date: new Date(), times: null };
 let request = 0;
 
 /** `history(years)` vráti tréningy za celé roky, `records()` osobné rekordy. */
-export async function showStats({ history, records, nav, onerror }) {
-  const again = () => showStats({ history, records, nav, onerror });
+export async function showStats({ history, records, athlete, nav, onerror }) {
+  const again = () => showStats({ history, records, athlete, nav, onerror });
   const current = ++request;
   const range = period(state.type, state.date);
   const head = [
@@ -45,7 +46,7 @@ export async function showStats({ history, records, nav, onerror }) {
     shareCard(tr('Štýly'), summary.strokes, STROKES, summary),
     shareCard(tr('Pomôcky a nohy'), summary.gear, GEAR, summary),
     timesCard(trainings, again),
-    pdfCard({ range, result, records }),
+    pdfCard({ range, result, records, athlete }),
     nav);
 }
 
@@ -100,13 +101,14 @@ function timesCard(trainings, again) {
     h('p', { class: 'muted' }, tr('Časy, ktoré si dopísal k sériám. Najrýchlejší je zvýraznený.')));
 }
 
-function pdfCard({ range, result, records }) {
+function pdfCard({ range, result, records, athlete }) {
   const status = h('p', { class: 'warn', role: 'alert' });
   const done = h('div', { class: 'form' });
   const button = h('button', { class: 'primary' }, tr('Vytvoriť PDF'));
   button.addEventListener('click', () => run(button, status, async () => {
     const { buildPdf } = await import('./pdf.js');
-    const blob = await buildPdf({ range, result, records: records().filter((r) => r.day >= dayKey(range.start) && r.day <= dayKey(range.end)) });
+    const { pdfName, pdf } = getSettings();
+    const blob = await buildPdf({ range, result, name: pdfName || athlete, parts: pdf, records: records().filter((r) => r.day >= dayKey(range.start) && r.day <= dayKey(range.end)) });
     const file = new File([blob], `Plavko-${dayKey(range.start)}-${dayKey(range.end)}.pdf`, { type: 'application/pdf' });
     // Zdieľanie musí spustiť samostatné ťuknutie.
     done.replaceChildren(navigator.canShare?.({ files: [file] })

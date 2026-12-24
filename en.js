@@ -86,6 +86,12 @@ export const EN = {
   'Vzdialenosť (m)': 'Distance (m)', 'Štýl': 'Stroke', 'Dátum': 'Date', 'Uložiť rekord': 'Save record', 'Rekord je uložený.': 'Record saved.', 'Pridať rekord ručne': 'Add a record manually',
   'Čas zapíš ako 54,30 alebo 1:55,64.': 'Write the time as 54.30 or 1:55.64.', '1:55,64': '1:55.64', 'Uložený rekord {0} je rýchlejší.': 'The saved record {0} is faster.',
   // Nastavenia
+  'Vzhľad': 'Appearance', 'Tmavý': 'Dark', 'Svetlý': 'Light', 'Veľkosť písma': 'Text size', 'Normálne': 'Normal', 'Väčšie': 'Larger', 'Najväčšie': 'Largest',
+  'Predvolený bazén': 'Default pool', 'Použije sa, keď bazén nenapíšeš do popisu (napríklad „p25“).': 'Used when the description does not name the pool (for example “p25”).',
+  'Meno v hlavičke': 'Name in the header', 'Graf objemu': 'Volume chart', 'Zoznam tréningov': 'List of workouts', 'Série a cviky v tréningoch': 'Sets and exercises in workouts',
+  'Záloha': 'Backup', 'Rekordy, zóny a nastavenia preneseš na druhé zariadenie. Tréningy sú v Intervals.icu a API kľúč v zálohe nie je.': 'Move records, zones and settings to another device. Workouts are in Intervals.icu, and the API key is not in the backup.',
+  'Uložiť alebo poslať zálohu': 'Save or send backup', 'Obnoviť zo zálohy': 'Restore from backup', 'Toto nie je záloha z Plavka.': 'This is not a Plavko backup.',
+  'Záloha je obnovená. Rekordy v nej: {0}.': 'Backup restored. Records in it: {0}.',
   'Účet': 'Account', 'Pripojený: {0}': 'Connected: {0}', 'Odpojiť účet a zmazať kľúč': 'Disconnect and delete the key', 'Naozaj odpojiť?': 'Really disconnect?',
   'Teraz sa berie maximálny tep z Intervals.icu. Vlastné zóny platia len v tomto zariadení.': 'The max heart rate currently comes from Intervals.icu. Custom zones apply only on this device.',
   'Používaš vlastné zóny, platia len v tomto zariadení.': 'You are using custom zones. They apply only on this device.', 'Použiť zóny podľa Intervals.icu': 'Use zones from Intervals.icu', 'Uložené.': 'Saved.',
