@@ -1,8 +1,9 @@
 import { dayKey } from './dates.js';
+import { tr } from './i18n.js';
 
 export const GEAR = {
-  pullBuoy: 'Ruky s osmičkou', paddles: 'Packy', smallPaddles: 'Malé packy',
-  kickFins: 'Nohy s plutvami', kick: 'Nohy bez plutiev', snorkel: 'Šnorchel',
+  pullBuoy: tr('Ruky s osmičkou'), paddles: tr('Packy'), smallPaddles: tr('Malé packy'),
+  kickFins: tr('Nohy s plutvami'), kick: tr('Nohy bez plutiev'), snorkel: tr('Šnorchel'),
 };
 
 export function between(trainings, start, end) {

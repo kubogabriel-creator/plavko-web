@@ -1,9 +1,11 @@
 // Tepová krivka s posuvnou čiarou a päť tepových zón ako v Polare.
+import { LOCALE, tr } from './i18n.js';
 import { formatDuration } from './parser.js';
-import { h, load, save } from './ui.js';
+import { forget, load, save } from './storage.js';
+import { h } from './ui.js';
 
 const KEY = 'plavko.zones';
-const NAMES = ['veľmi ľahká', 'ľahká', 'stredná', 'ťažká', 'maximálna'];
+const NAMES = ['veľmi ľahká', 'ľahká', 'stredná', 'ťažká', 'maximálna'].map((name) => tr(name));
 const COLORS = ['#9aa3b0', '#4fb3e8', '#6cc04a', '#f0b43c', '#ee5a86'];
 const [WIDTH, HEIGHT] = [340, 210];
 
@@ -78,7 +80,7 @@ function chart(points, start, lows) {
   const cursor = svg('line', { y1: 0, y2: HEIGHT, class: 'cursor' });
   const dot = svg('circle', { r: 5, class: 'dot' });
   const graph = svg('svg', {
-    viewBox: `0 0 ${WIDTH} ${HEIGHT}`, class: 'heart', tabindex: 0, role: 'slider', 'aria-label': 'Tep v čase',
+    viewBox: `0 0 ${WIDTH} ${HEIGHT}`, class: 'heart', tabindex: 0, role: 'slider', 'aria-label': tr('Tep v čase'),
     'aria-valuemin': 0, 'aria-valuemax': points.length - 1,
   }, ...bands, svg('polyline', { points: line }), cursor, dot);
 
@@ -96,13 +98,13 @@ function chart(points, start, lows) {
     dot.setAttribute('cx', at);
     dot.setAttribute('cy', y(point.bpm));
     value.textContent = String(bpm[index]);
-    zoneName.textContent = zone < 0 ? '' : `Zóna ${zone + 1}`;
+    zoneName.textContent = zone < 0 ? '' : tr('Zóna {0}', zone + 1);
     zoneName.style.color = COLORS[zone] ?? '';
     const clock = new Date(new Date(start).getTime() + point.seconds * 1000)
-      .toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' });
+      .toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
     time.textContent = `${formatDuration(point.seconds - first)} · ${clock}`;
     graph.setAttribute('aria-valuenow', index);
-    graph.setAttribute('aria-valuetext', `Tep ${bpm[index]}, čas ${formatDuration(point.seconds - first)}`);
+    graph.setAttribute('aria-valuetext', tr('Tep {0}, čas {1}', bpm[index], formatDuration(point.seconds - first)));
   };
   const follow = (event) => {
     const { left, width } = graph.getBoundingClientRect();
@@ -118,9 +120,9 @@ function chart(points, start, lows) {
   });
   select(bpm.indexOf(high)); // na začiatku ukazuje najvyšší tep
 
-  return h('section', { class: 'card' }, h('h2', {}, 'Tep', h('span', { class: 'muted' }, `${low}–${high}`)),
+  return h('section', { class: 'card' }, h('h2', {}, tr('Tep'), h('span', { class: 'muted' }, `${low}–${high}`)),
     h('p', { class: 'readout' }, value, zoneName, time), graph,
-    h('p', { class: 'muted axis' }, h('span', {}, '0:00'), h('span', {}, 'potiahni prstom po grafe'),
+    h('p', { class: 'muted axis' }, h('span', {}, '0:00'), h('span', {}, tr('potiahni prstom po grafe')),
       h('span', {}, formatDuration(length))));
 }
 
@@ -132,15 +134,31 @@ function zoneCard(points, max, lows, redraw) {
     const bar = h('i');
     bar.style.width = `${(seconds / total) * 100}%`;
     bar.style.background = COLORS[i];
-    const range = i === 4 ? `od ${lows[i]}` : `${lows[i]}–${lows[i + 1] - 1}`;
+    const range = i === 4 ? tr('od {0}', lows[i]) : `${lows[i]}–${lows[i + 1] - 1}`;
     return h('div', { class: 'zone' }, h('b', {}, `Z${i + 1}`),
       h('small', { class: 'muted' }, `${NAMES[i]} · ${range}`),
       h('span', {}, `${formatDuration(seconds)} · ${Math.round((seconds / total) * 100)} %`),
       h('span', { class: 'track' }, bar));
   }).reverse();
-  return h('section', { class: 'card' }, h('h2', {}, 'Tepové zóny', max && h('span', { class: 'muted' }, `max. tep ${max}`)), rows,
-    !lows && h('p', { class: 'warn' }, 'Zadaj svoj maximálny tep, aby sa zóny dali vypočítať.'),
-    h('details', { open: !lows }, h('summary', {}, 'Upraviť zóny'), zoneForm(max, lows, redraw)));
+  return h('section', { class: 'card' }, h('h2', {}, tr('Tepové zóny'), max && h('span', { class: 'muted' }, tr('max. tep {0}', max))), rows,
+    !lows && h('p', { class: 'warn' }, tr('Zadaj svoj maximálny tep, aby sa zóny dali vypočítať.')),
+    h('details', { open: !lows }, h('summary', {}, tr('Upraviť zóny')), zoneForm(max, lows, redraw)));
+}
+
+/** Karta v nastaveniach: vlastné zóny alebo návrat k Intervals.icu. */
+export function zoneSettings() {
+  const card = h('section', { class: 'card' });
+  const status = h('p', { role: 'status' });
+  const draw = () => {
+    const custom = load(KEY, null);
+    card.replaceChildren(h('h2', {}, tr('Tepové zóny')),
+      h('p', { class: 'muted' }, custom ? tr('Používaš vlastné zóny, platia len v tomto zariadení.')
+        : tr('Teraz sa berie maximálny tep z Intervals.icu. Vlastné zóny platia len v tomto zariadení.')),
+      zoneForm(custom?.max, custom?.lows, () => { draw(); status.textContent = tr('Uložené.'); }), status,
+      ...(custom ? [h('button', { onclick: () => { forget(KEY); status.textContent = ''; draw(); } }, tr('Použiť zóny podľa Intervals.icu'))] : []));
+  };
+  draw();
+  return card;
 }
 
 function zoneForm(max, lows, redraw) {
@@ -157,14 +175,14 @@ function zoneForm(max, lows, redraw) {
   });
   const status = h('p', { class: 'warn', role: 'alert' });
   const form = h('form', { class: 'form' },
-    h('label', { for: 'z-max' }, 'Maximálny tep (zóny sa prepočítajú)', maxInput),
-    h('div', { class: 'five' }, inputs.map((node, i) => h('label', { for: node.id }, `Z${i + 1} od`, node))),
-    status, h('button', { class: 'primary' }, 'Uložiť zóny'));
+    h('label', { for: 'z-max' }, tr('Maximálny tep (zóny sa prepočítajú)'), maxInput),
+    h('div', { class: 'five' }, inputs.map((node, i) => h('label', { for: node.id }, tr('Z{0} od', i + 1), node))),
+    status, h('button', { class: 'primary' }, tr('Uložiť zóny')));
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const values = [...inputs, maxInput].map((node) => Number(node.value));
     if (values.some((value, i) => i && value <= values[i - 1])) {
-      status.textContent = 'Každá zóna musí začínať vyššie ako predošlá a maximum musí byť najvyššie.';
+      status.textContent = tr('Každá zóna musí začínať vyššie ako predošlá a maximum musí byť najvyššie.');
       return;
     }
     save(KEY, { max: values.pop(), lows: values });

@@ -2,6 +2,7 @@
 //   Bench press: 8×60 kg, 6×65 kg
 //   Zhyby: 10×, 8×
 //   Plank: 45 s, 45 s
+import { decimal, tr } from './i18n.js';
 
 export const CATALOG = {
   Hrudník: ['Bench press', 'Šikmý bench press', 'Tlaky s jednoručkami', 'Rozpažovanie', 'Kliky', 'Dipy'],
@@ -12,13 +13,13 @@ export const CATALOG = {
   Core: ['Plank', 'Bočný plank', 'Hollow hold', 'Prednožovanie vo vise', 'Russian twist', 'Dead bug', 'Hody medicinbalom'],
 };
 const TIMED = ['Plank', 'Bočný plank', 'Hollow hold'];
-export const isTimed = (name) => TIMED.includes(name);
+export const isTimed = (name) => TIMED.some((timed) => name === timed || name === tr(timed));
 
 const number = (value) => Number(String(value).replace(',', '.'));
 
 export function formatSet({ reps, kg, seconds }) {
   if (seconds) return `${seconds} s`;
-  return kg ? `${reps}×${String(kg).replace('.', ',')} kg` : `${reps}×`;
+  return kg ? `${reps}×${decimal(kg)} kg` : `${reps}×`;
 }
 
 export function formatGym({ exercises, notes = [] }) {

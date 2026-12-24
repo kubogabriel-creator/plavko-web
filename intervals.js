@@ -1,5 +1,6 @@
 // Číta a zapisuje tréningy v Intervals.icu osobným API kľúčom.
 import { parseGym } from './gym.js';
+import { tr } from './i18n.js';
 import { parseWorkout } from './parser.js';
 
 export class IntervalsError extends Error {
@@ -53,7 +54,7 @@ export class IntervalsClient {
     const current = await this.#request(path);
     const known = (training.planned ? training.event : training.activity).description ?? '';
     if ((current.description ?? '').trim() !== known.trim()) {
-      throw new IntervalsError('Popis sa medzitým zmenil v Intervals.icu. Skopíruj si svoj text a otvor tréning znova.');
+      throw new IntervalsError(tr('Popis sa medzitým zmenil v Intervals.icu. Skopíruj si svoj text a otvor tréning znova.'));
     }
     await this.#request(path, { method: 'PUT', body: { description: text } });
   }
@@ -86,7 +87,7 @@ export class IntervalsClient {
 
   /** Zmazať sa dá len to, čo vzniklo v Plavku. */
   async remove(training) {
-    if (!training.own) throw new IntervalsError('Tento tréning nevznikol v Plavku, zmaž ho v Intervals.icu.');
+    if (!training.own) throw new IntervalsError(tr('Tento tréning nevznikol v Plavku, zmaž ho v Intervals.icu.'));
     const path = training.planned ? eventPath(training.event.id) : activityPath(training.activity.id);
     await this.#request(path, { method: 'DELETE' });
   }
@@ -106,21 +107,21 @@ export class IntervalsClient {
         credentials: 'omit',
       });
     } catch {
-      throw new IntervalsError('Intervals.icu je nedostupný. Skontroluj internet a skús to znova.');
+      throw new IntervalsError(tr('Intervals.icu je nedostupný. Skontroluj internet a skús to znova.'));
     }
     if (response.status === 401 || response.status === 403) {
       throw new IntervalsError(
         method === 'GET'
-          ? 'Intervals.icu kľúč neprijal. Skontroluj, či je skopírovaný celý, alebo si vytvor nový.'
-          : 'Intervals.icu túto zmenu nepovolil.', { invalidKey: method === 'GET' });
+          ? tr('Intervals.icu kľúč neprijal. Skontroluj, či je skopírovaný celý, alebo si vytvor nový.')
+          : tr('Intervals.icu túto zmenu nepovolil.'), { invalidKey: method === 'GET' });
     }
-    if (response.status === 429) throw new IntervalsError('Priveľa požiadaviek na Intervals.icu. Skús to o chvíľu.');
-    if (!response.ok) throw new IntervalsError(`Intervals.icu odpovedal chybou ${response.status}. Skús to neskôr.`);
+    if (response.status === 429) throw new IntervalsError(tr('Priveľa požiadaviek na Intervals.icu. Skús to o chvíľu.'));
+    if (!response.ok) throw new IntervalsError(tr('Intervals.icu odpovedal chybou {0}. Skús to neskôr.', response.status));
     if (method !== 'GET') return null;
     try {
       return await response.json();
     } catch {
-      throw new IntervalsError('Odpovedi z Intervals.icu Plavko nerozumie.');
+      throw new IntervalsError(tr('Odpovedi z Intervals.icu Plavko nerozumie.'));
     }
   }
 }
@@ -135,8 +136,8 @@ const eventPath = (id) => `athlete/0/events/${encodeURIComponent(id)}`;
 
 const GYM = ['WeightTraining', 'Crossfit', 'Yoga', 'Pilates', 'HighIntensityIntervalTraining'];
 
-const CARDIO_WORDS = /\b(kardio|cardio|bicyk|bike|cyklo|rotoped|spinning|beh|beha|bezeck|trenazer|veslovan|elipt|chodz|turistik)/;
-const GYM_WORDS = /\b(gym|posilnov|posilk|silov)/;
+const CARDIO_WORDS = /\b(kardio|cardio|bicyk|bike|cyklo|rotoped|spinning|beh|beha|bezeck|trenazer|veslovan|elipt|chodz|turistik|run\b|running|ride\b|cycling|walk|hike|rowing)/;
+const GYM_WORDS = /\b(gym|posilnov|posilk|silov|strength|weights)/;
 
 /** Druh podľa slov v popise; null, keď tam nie sú alebo je popis zápisom plávania. */
 function kindFromText(text = '') {
@@ -179,7 +180,7 @@ export function mergeTrainings(activities, events) {
       id: activity ? String(activity.id) : `event-${event.id}`,
       day: main.start_date_local.slice(0, 10),
       time: main.start_date_local.slice(11, 16),
-      name: activity?.name || event?.name || 'Tréning',
+      name: activity?.name || event?.name || tr('Tréning'),
       meters: kind === 'swim' ? distance : 0,
       planned: !activity,
       own: Boolean(main.external_id?.startsWith(OWN)),

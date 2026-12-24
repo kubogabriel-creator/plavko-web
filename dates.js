@@ -1,15 +1,18 @@
 // Dátumy počítame v miestnom čase; kľúč dňa je `yyyy-MM-dd`.
+import { LOCALE, language, tr } from './i18n.js';
+
 const pad = (n) => String(n).padStart(2, '0');
 
 export const dayKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 export const fromKey = (key) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)));
 export const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 export const startOfWeek = (date) => addDays(date, -((date.getDay() + 6) % 7));
-export const shortDate = (date) => `${date.getDate()}. ${date.getMonth() + 1}.`;
+export const shortDate = (date) => (language === 'en'
+  ? date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }) : `${date.getDate()}. ${date.getMonth() + 1}.`);
 export const longDate = (date) => `${shortDate(date)} ${date.getFullYear()}`;
-export const weekday = (date, style) => date.toLocaleDateString('sk-SK', { weekday: style });
+export const weekday = (date, style) => date.toLocaleDateString(LOCALE, { weekday: style });
 export const km = (meters) => (meters / 1000)
-  .toLocaleString('sk-SK', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  .toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** Dlhší čas bez sekúnd: „12 h 05 min“, „45 min“. */
 export function hours(seconds) {
@@ -17,7 +20,8 @@ export function hours(seconds) {
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${pad(minutes % 60)} min`;
 }
 
-const MONTHS = ['Január', 'Február', 'Marec', 'Apríl', 'Máj', 'Jún', 'Júl', 'August', 'September', 'Október', 'November', 'December'];
+const dot = language === 'en' ? '' : '.'; // „1.“ po slovensky, „1“ po anglicky
+const MONTHS = ['Január', 'Február', 'Marec', 'Apríl', 'Máj', 'Jún', 'Júl', 'August', 'September', 'Október', 'November', 'December'].map((name) => tr(name));
 
 /**
  * Obdobie `week`, `month` alebo `year`, v ktorom je `date`. `end` je posledný deň vrátane,
@@ -45,14 +49,14 @@ export function period(type, date) {
     for (let day = start; day <= end;) {
       const sunday = addDays(startOfWeek(day), 6);
       const last = sunday < end ? sunday : end;
-      bars.push({ start: day, end: last, label: `${day.getDate()}.–${last.getDate()}.` });
+      bars.push({ start: day, end: last, label: `${day.getDate()}${dot}–${last.getDate()}${dot}` });
       day = addDays(last, 1);
     }
     return { type, start, end, title: `${MONTHS[date.getMonth()]} ${year}`, bars, lastYear };
   }
   return {
     type, start: new Date(year, 0, 1), end: new Date(year, 11, 31), title: String(year), lastYear,
-    bars: MONTHS.map((_, i) => ({ start: new Date(year, i, 1), end: new Date(year, i + 1, 0), label: `${i + 1}.` })),
+    bars: MONTHS.map((_, i) => ({ start: new Date(year, i, 1), end: new Date(year, i + 1, 0), label: `${i + 1}${dot}` })),
   };
 }
 

@@ -1,3 +1,5 @@
+import { tr } from './i18n.js';
+
 export const root = globalThis.document?.getElementById('app');
 
 /** Prvok s textom; cudzie dáta sa nikdy nevkladajú ako HTML. */
@@ -18,10 +20,10 @@ export function show(...children) {
 export const back = (label, onclick) => h('header', {}, h('button', { onclick }, `‹ ${label}`));
 
 /** Spodná lišta s hlavnými obrazovkami. */
-export const tabBar = (screens, current) => h('nav', { class: 'bar', 'aria-label': 'Hlavné menu' },
+export const tabBar = (screens, current) => h('nav', { class: 'bar', 'aria-label': tr('Hlavné menu') },
   Object.entries(screens).map(([name, open]) => h('button', {
     'aria-current': name === current && 'page', onclick: () => { scrollTo(0, 0); open(); },
-  }, name)));
+  }, tr(name))));
 
 /** Prepínač s jednou aktívnou voľbou. */
 export function tabs(label, options, current, onselect) {
@@ -54,13 +56,3 @@ export async function run(button, status, action) {
     button.disabled = false;
   }
 }
-
-/** Úložisko v telefóne; pokazený záznam sa berie ako prázdny. */
-export function load(key, fallback) {
-  try {
-    return JSON.parse(localStorage.getItem(key)) ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-export const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));

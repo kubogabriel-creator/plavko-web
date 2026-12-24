@@ -1,16 +1,17 @@
 // Súhrn za týždeň, mesiac alebo rok na bielom papieri A4.
 import { fromKey, hours, km, longDate, shortDate, weekday } from './dates.js';
+import { LOCALE, tr } from './i18n.js';
 import { STROKES, describeSet } from './parser.js';
 import { formatTime } from './records.js';
 import { GEAR, percent } from './stats.js';
 
 const [LEFT, RIGHT, TOP, BOTTOM] = [16, 194, 18, 280]; // mm
 const [INK, GRAY, BLUE, PURPLE, LIGHT] = ['#16191d', '#626a75', '#0a66c2', '#7a5bbd', '#c3c9d1'];
-const TITLES = { week: 'Týždenný súhrn', month: 'Mesačný súhrn', year: 'Ročný súhrn' };
+const TITLES = { week: tr('Týždenný súhrn'), month: tr('Mesačný súhrn'), year: tr('Ročný súhrn') };
 
 async function font(name) {
   const response = await fetch(`vendor/Inter-${name}.ttf`);
-  if (!response.ok) throw new Error('PDF sa nepodarilo pripraviť. Skontroluj internet a skús to znova.');
+  if (!response.ok) throw new Error(tr('PDF sa nepodarilo pripraviť. Skontroluj internet a skús to znova.'));
   let binary = '';
   for (const byte of new Uint8Array(await response.arrayBuffer())) binary += String.fromCharCode(byte);
   return btoa(binary);
@@ -54,8 +55,8 @@ export async function buildPdf({ range, result, records }) {
 
   const change = percent(summary.meters, lastYear.meters);
   const facts = [
-    ['Objem', `${km(summary.meters)} km`], ['Čas', hours(summary.seconds)], ['Tréningy', String(summary.count)],
-    [running ? 'Vlani k rovnakému dňu' : 'Vlani', lastYear.meters ? `${km(lastYear.meters)} km (${change > 0 ? '+' : ''}${change} %)` : '–'],
+    [tr('Objem'), `${km(summary.meters)} km`], [tr('Čas'), hours(summary.seconds)], [tr('Tréningy'), String(summary.count)],
+    [running ? tr('Vlani k rovnakému dňu') : tr('Vlani'), lastYear.meters ? `${km(lastYear.meters)} km (${change > 0 ? '+' : ''}${change} %)` : '–'],
   ];
   [0, 38, 80, 110].forEach((offset, i) => {
     style(9, GRAY); doc.text(facts[i][0], LEFT + offset, y, { baseline: 'top' });
@@ -63,7 +64,7 @@ export async function buildPdf({ range, result, records }) {
   });
   y += 13;
 
-  heading('Objem (km)', 60);
+  heading(tr('Objem (km)'), 60);
   const top = Math.max(1, ...bars.flatMap((bar) => [bar.meters, bar.lastYear]));
   const slot = (RIGHT - LEFT) / bars.length;
   const width = Math.min(slot * 0.32, 9);
@@ -82,7 +83,7 @@ export async function buildPdf({ range, result, records }) {
   });
   doc.setDrawColor(LIGHT).line(LEFT, base, RIGHT, base);
   y = base + 7;
-  if (lastYear.meters) { style(8, GRAY); text('Modrá: toto obdobie, sivá: minulý rok.'); }
+  if (lastYear.meters) { style(8, GRAY); text(tr('Modrá: toto obdobie, sivá: minulý rok.')); }
 
   const table = (title, values, names) => {
     const rows = Object.entries(values).sort((a, b) => b[1] - a[1]);
@@ -96,27 +97,27 @@ export async function buildPdf({ range, result, records }) {
       y += 6;
     }
   };
-  table('Štýly', summary.strokes, STROKES);
-  table('Pomôcky a nohy', summary.gear, GEAR);
-  if (summary.parsedMeters) { style(8, GRAY); text(`Štýly a pomôcky sú zo zapísaných sérií (${km(summary.parsedMeters)} km).`); }
+  table(tr('Štýly'), summary.strokes, STROKES);
+  table(tr('Pomôcky a nohy'), summary.gear, GEAR);
+  if (summary.parsedMeters) { style(8, GRAY); text(tr('Štýly a pomôcky sú zo zapísaných sérií ({0} km).', km(summary.parsedMeters))); }
 
   if (records.length) {
-    heading('Osobné rekordy z tohto obdobia');
+    heading(tr('Osobné rekordy z tohto obdobia'));
     for (const record of records) {
       style(10);
-      text(`${formatTime(record.seconds)}   ${record.distance} m ${STROKES[record.stroke]}, ${record.pool} m bazén${record.lap ? ', medzičas' : ''} – ${[longDate(fromKey(record.day)), record.meet].filter(Boolean).join(' · ')}`);
+      text(`${formatTime(record.seconds)}   ${record.distance} m ${STROKES[record.stroke]}, ${tr('{0} m bazén', record.pool)}${record.lap ? `, ${tr('medzičas')}` : ''} – ${[longDate(fromKey(record.day)), record.meet].filter(Boolean).join(' · ')}`);
     }
   }
 
-  heading('Tréningy');
-  if (!items.length) { style(10, GRAY); text('V tomto období nie sú žiadne tréningy.'); }
+  heading(tr('Tréningy'));
+  if (!items.length) { style(10, GRAY); text(tr('V tomto období nie sú žiadne tréningy.')); }
   for (const training of items) {
     room(18);
     y += 2;
     const date = fromKey(training.day);
     const { activity, workout } = training;
     const amount = [
-      training.meters && `${training.meters.toLocaleString('sk-SK')} m`,
+      training.meters && `${training.meters.toLocaleString(LOCALE)} m`,
       activity.moving_time && hours(activity.moving_time), activity.icu_rpe && `RPE ${activity.icu_rpe}`,
     ].filter(Boolean).join(' · ');
     style(10, GRAY); doc.text(clean(amount), RIGHT, y, { align: 'right', baseline: 'top' });

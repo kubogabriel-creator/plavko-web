@@ -1,11 +1,13 @@
 // Nový tréning, úprava popisu, zápis gymu a kopírovanie na iný deň.
 import { addDays, dayKey } from './dates.js';
 import { CATALOG, formatGym, isTimed, parseGym } from './gym.js';
+import { decimal, tr } from './i18n.js';
 import { describeSet, parseWorkout } from './parser.js';
-import { back, h, load, run, save, show, tabs } from './ui.js';
+import { load, save } from './storage.js';
+import { back, h, run, show, tabs } from './ui.js';
 
 const DRAFT = 'plavko.draft';
-const CARDIO = { Ride: 'Bicykel', Run: 'Beh', Rowing: 'Veslovanie', Elliptical: 'Eliptický trenažér', Walk: 'Chôdza', Other: 'Iné' };
+const CARDIO = { Ride: tr('Bicykel'), Run: tr('Beh'), Rowing: tr('Veslovanie'), Elliptical: tr('Eliptický trenažér'), Walk: tr('Chôdza'), Other: tr('Iné') };
 
 export const getDraft = () => load(DRAFT, null);
 export const clearDraft = () => localStorage.removeItem(DRAFT);
@@ -55,34 +57,35 @@ export function showEditor({ client, draft, training = null, sameDay = async () 
     const day = draft.day;
     const same = (await sameDay(day).catch(() => [])).filter((t) => t.kind === draft.kind && !t.planned);
     if (same.length && day === draft.day) {
-      hint.textContent = `V tento deň už máš: ${same.map((t) => t.name).join(', ')}. Ak ide o ten istý tréning, uprav radšej ten, aby sa nerátal dvakrát.`;
+      hint.textContent = tr('V tento deň už máš: {0}. Ak ide o ten istý tréning, uprav radšej ten, aby sa nerátal dvakrát.',
+        same.map((t) => t.name).join(', '));
     }
   }
 
-  const day = field('Deň', 'day', { type: 'date', required: true });
+  const day = field(tr('Deň'), 'day', { type: 'date', required: true });
   day.querySelector('input').addEventListener('input', () => { syncPlanned(); checkDay(); });
 
   const when = !training && [
-    tabs('Druh tréningu', { swim: 'Plávanie', gym: 'Gym', cardio: 'Kardio' }, draft.kind,
+    tabs(tr('Druh tréningu'), { swim: tr('Plávanie'), gym: 'Gym', cardio: tr('Kardio') }, draft.kind,
       (kind) => { draft.kind = kind; redraw(); }),
-    h('div', { class: 'pair' }, day, field('Začiatok', 'time', { type: 'time', required: true })),
-    h('label', { class: 'check', for: 'f-planned' }, plannedBox, 'Len naplánovať'),
+    h('div', { class: 'pair' }, day, field(tr('Začiatok'), 'time', { type: 'time', required: true })),
+    h('label', { class: 'check', for: 'f-planned' }, plannedBox, tr('Len naplánovať')),
     hint,
   ];
-  const minutes = !training && field('Trvanie (min)', 'minutes', { type: 'number', inputmode: 'numeric', min: 1, max: 1440 });
+  const minutes = !training && field(tr('Trvanie (min)'), 'minutes', { type: 'number', inputmode: 'numeric', min: 1, max: 1440 });
 
   let body;
   if (draft.kind === 'gym') body = [minutes, gymForm(draft, redraw, remember)];
   else if (draft.kind === 'swim') body = [swimForm(draft, remember), !training && h('div', { class: 'pair' }, minutes,
-    field('Metre (ak nie sú série)', 'meters', { type: 'number', inputmode: 'numeric', min: 0, max: 50000 }))];
+    field(tr('Metre (ak nie sú série)'), 'meters', { type: 'number', inputmode: 'numeric', min: 0, max: 50000 }))];
   else {
     const type = h('select', { id: 'f-cardio' }, Object.entries(CARDIO).map(([value, text]) =>
       h('option', { value, selected: value === draft.cardio }, text)));
     type.addEventListener('change', () => { draft.cardio = type.value; remember(); });
-    body = [!training && h('label', { for: 'f-cardio' }, 'Druh', type), minutes, textArea(draft, remember, 'Poznámka')];
+    body = [!training && h('label', { for: 'f-cardio' }, tr('Druh'), type), minutes, textArea(draft, remember, tr('Poznámka'))];
   }
 
-  const submit = h('button', { class: 'primary' }, 'Uložiť do Intervals.icu');
+  const submit = h('button', { class: 'primary' }, tr('Uložiť do Intervals.icu'));
   const form = h('form', { class: 'form' }, when, body, status, submit);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -96,8 +99,8 @@ export function showEditor({ client, draft, training = null, sameDay = async () 
   });
 
   show(
-    back('Zrušiť', () => { clearDraft(); onclose(); }),
-    h('h1', {}, training ? training.name : 'Nový tréning'),
+    back(tr('Zrušiť'), () => { clearDraft(); onclose(); }),
+    h('h1', {}, training ? training.name : tr('Nový tréning')),
     form,
   );
   checkDay();
@@ -106,9 +109,9 @@ export function showEditor({ client, draft, training = null, sameDay = async () 
 function newTraining(draft, text, planned) {
   const meters = draft.kind === 'swim' ? parseWorkout(text).total || Number(draft.meters) || 0 : 0;
   const seconds = Math.round(Number(draft.minutes) * 60) || 0;
-  if (!text && !meters && !seconds) throw new Error('Doplň aspoň trvanie, metre alebo obsah tréningu.');
+  if (!text && !meters && !seconds) throw new Error(tr('Doplň aspoň trvanie, metre alebo obsah tréningu.'));
   const [type, name] = {
-    swim: ['Swim', 'Plávanie'], gym: ['WeightTraining', 'Gym'], cardio: [draft.cardio, CARDIO[draft.cardio]],
+    swim: ['Swim', tr('Plávanie')], gym: ['WeightTraining', 'Gym'], cardio: [draft.cardio, CARDIO[draft.cardio]],
   }[draft.kind];
   return { planned, type, name, start: `${draft.day}T${draft.time}:00`, seconds, meters, text };
 }
@@ -126,18 +129,18 @@ function swimForm(draft, remember) {
   const refresh = () => {
     const workout = parseWorkout(draft.text);
     preview.replaceChildren(
-      h('h2', {}, 'Plavko tomu rozumie takto', h('span', { class: 'muted' }, `${workout.total} m`)),
+      h('h2', {}, tr('Plavko tomu rozumie takto'), h('span', { class: 'muted' }, `${workout.total} m`)),
       workout.lines.length ? h('ul', {}, workout.lines.map(({ set, note }) => h('li', {},
         set ? describeSet(set) : note,
-        !set && h('small', { class: 'warn' }, 'Nerozpoznané, neráta sa'),
-        set?.needsReview && h('small', { class: 'warn' }, 'Rozdelenie štýlov je odhad'))))
-        : h('p', { class: 'muted' }, 'Napíš série, napríklad 12x75K packy /i 15'),
+        !set && h('small', { class: 'warn' }, tr('Nerozpoznané, neráta sa')),
+        set?.needsReview && h('small', { class: 'warn' }, tr('Rozdelenie štýlov je odhad')))))
+        : h('p', { class: 'muted' }, tr('Napíš série, napríklad 12x75K packy /i 15')),
       ...(workout.matchesDeclared ? [] : [
-        h('p', { class: 'warn' }, `V zápise je ${workout.declaredMeters} m, súčet sérií je ${workout.meters} m.`)]),
+        h('p', { class: 'warn' }, tr('V zápise je {0} m, súčet sérií je {1} m.', workout.declaredMeters, workout.meters))]),
     );
   };
   refresh();
-  return h('div', { class: 'form' }, textArea(draft, remember, 'Série', refresh), preview);
+  return h('div', { class: 'form' }, textArea(draft, remember, tr('Série'), refresh), preview);
 }
 
 function gymForm(draft, redraw, remember) {
@@ -161,41 +164,41 @@ function gymForm(draft, redraw, remember) {
 
   const exercises = gym.exercises.map((exercise, index) => h('section', { class: 'card exercise' },
     h('h2', {}, exercise.name, h('button', {
-      type: 'button', 'aria-label': `Odstrániť ${exercise.name}`, onclick: () => { gym.exercises.splice(index, 1); redraw(); },
+      type: 'button', 'aria-label': tr('Odstrániť {0}', exercise.name), onclick: () => { gym.exercises.splice(index, 1); redraw(); },
     }, '✕')),
     exercise.sets.map((set, i) => h('div', { class: 'set' },
       h('span', { class: 'muted' }, `${i + 1}.`),
-      set.seconds ? cell(set, 'seconds', 'sekundy', set.seconds) : cell(set, 'reps', 'opakovania', set.reps),
-      set.seconds ? h('span', {}, 's') : cell(set, 'kg', 'kg (nepovinné)', set.kg ? String(set.kg).replace('.', ',') : ''),
+      set.seconds ? cell(set, 'seconds', tr('sekundy'), set.seconds) : cell(set, 'reps', tr('opakovania'), set.reps),
+      set.seconds ? h('span', {}, 's') : cell(set, 'kg', tr('kg (nepovinné)'), set.kg ? decimal(set.kg) : ''),
       h('button', {
-        type: 'button', 'aria-label': `Odstrániť ${i + 1}. sériu`, onclick: () => {
+        type: 'button', 'aria-label': tr('Odstrániť {0}. sériu', i + 1), onclick: () => {
           exercise.sets.splice(i, 1);
           if (!exercise.sets.length) gym.exercises.splice(index, 1);
           redraw();
         },
       }, '✕'))),
-    h('button', { type: 'button', onclick: () => { exercise.sets.push({ ...exercise.sets.at(-1) }); redraw(); } }, '+ séria')));
+    h('button', { type: 'button', onclick: () => { exercise.sets.push({ ...exercise.sets.at(-1) }); redraw(); } }, tr('+ séria'))));
 
-  const custom = h('input', { id: 'f-custom', placeholder: 'Vlastný cvik', maxlength: 60 });
+  const custom = h('input', { id: 'f-custom', placeholder: tr('Vlastný cvik'), maxlength: 60 });
   const addCustom = () => {
     const name = custom.value.replace(/[:\n]/g, ' ').trim();
     if (name) addExercise(name);
   };
   return h('div', { class: 'form' }, exercises,
-    h('section', { class: 'card' }, h('h2', {}, 'Pridať cvik'),
-      Object.entries(CATALOG).map(([group, names]) => h('details', {}, h('summary', {}, group),
+    h('section', { class: 'card' }, h('h2', {}, tr('Pridať cvik')),
+      Object.entries(CATALOG).map(([group, names]) => h('details', {}, h('summary', {}, tr(group)),
         h('div', { class: 'chips' }, names.map((name) =>
-          h('button', { type: 'button', onclick: () => addExercise(name) }, name))))),
-      h('div', { class: 'pair' }, custom, h('button', { type: 'button', onclick: addCustom }, 'Pridať'))));
+          h('button', { type: 'button', onclick: () => addExercise(tr(name)) }, tr(name)))))),
+      h('div', { class: 'pair' }, custom, h('button', { type: 'button', onclick: addCustom }, tr('Pridať')))));
 }
 
 /** Skopíruje gym na iný deň: dnes a neskôr ako plán, do minulosti ako hotový tréning. */
 export function copyForm(client, training, onsaved) {
   const day = h('input', { type: 'date', id: 'copy-day', required: true });
   day.value = dayKey(addDays(new Date(), 1));
-  const button = h('button', { class: 'primary' }, 'Skopírovať');
+  const button = h('button', { class: 'primary' }, tr('Skopírovať'));
   const status = h('p', { class: 'warn', role: 'alert' });
-  const form = h('form', { class: 'form' }, h('label', { for: 'copy-day' }, 'Na ktorý deň', day), button, status);
+  const form = h('form', { class: 'form' }, h('label', { for: 'copy-day' }, tr('Na ktorý deň'), day), button, status);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     run(button, status, async () => {
@@ -207,5 +210,5 @@ export function copyForm(client, training, onsaved) {
       onsaved(day.value);
     });
   });
-  return h('details', { class: 'card' }, h('summary', {}, 'Kopírovať na iný deň'), form);
+  return h('details', { class: 'card' }, h('summary', {}, tr('Kopírovať na iný deň')), form);
 }

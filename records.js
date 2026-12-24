@@ -1,5 +1,6 @@
 // Pretekové osobné rekordy. swimrankings.net nedovolí čítanie z inej stránky,
 // preto sa tabuľka rekordov vkladá skopírovaným textom.
+import { language } from './i18n.js';
 
 const STYLES = { 'voľný spôsob': 'free', znak: 'back', prsia: 'breast', 'motýlik': 'fly', 'polohové preteky': 'medley', polohy: 'medley' };
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
@@ -20,7 +21,7 @@ export function formatTime(seconds) {
   const pad = (n) => String(n).padStart(2, '0');
   const minutes = Math.floor(hundredths / 6000);
   const rest = `${Math.floor(hundredths / 100) % 60}`;
-  const end = `,${pad(hundredths % 100)}`;
+  const end = `${language === 'en' ? '.' : ','}${pad(hundredths % 100)}`;
   if (!minutes) return rest + end;
   const hours = Math.floor(minutes / 60);
   return `${hours ? `${hours}:${pad(minutes % 60)}` : minutes}:${pad(rest)}${end}`;

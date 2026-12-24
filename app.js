@@ -2,18 +2,20 @@ import { addDays, dayKey, fromKey, km, shortDate, startOfWeek, weekday } from '.
 import { clearDraft, copyForm, draftOf, getDraft, newDraft, showEditor } from './editor.js';
 import { formatSet, parseGym } from './gym.js';
 import { heartCards } from './heart.js';
+import { LOCALE, language, tr } from './i18n.js';
 import { IntervalsClient } from './intervals.js';
 import { describeSet, formatDuration } from './parser.js';
 import { getRecords, showRecords } from './records-view.js';
+import { showSettings } from './settings-view.js';
 import { showStats } from './stats-view.js';
 import { back, confirmButton, h, root, run, show, tabBar, tabs } from './ui.js';
 
 const KEY = 'plavko.apiKey';
 const NAME = 'plavko.athleteName';
 // Poradie zodpovedá Intervals.icu, kde je pocit 1 najlepší a 5 najhorší.
-const FEEL = [['😄', 'výborný'], ['🙂', 'dobrý'], ['😐', 'normálny'], ['🙁', 'slabý'], ['😫', 'veľmi slabý']];
-const EFFORT = ['veľmi ľahké', 'veľmi ľahké', 'ľahké', 'ľahké', 'stredné', 'stredné', 'ťažké', 'ťažké', 'veľmi ťažké', 'maximum'];
-const KIND = { swim: 'Plávanie', gym: 'Gym', cardio: 'Kardio' };
+const FEEL = [['😄', tr('výborný')], ['🙂', tr('dobrý')], ['😐', tr('normálny')], ['🙁', tr('slabý')], ['😫', tr('veľmi slabý')]];
+const EFFORT = ['veľmi ľahké', 'veľmi ľahké', 'ľahké', 'ľahké', 'stredné', 'stredné', 'ťažké', 'ťažké', 'veľmi ťažké', 'maximum'].map((name) => tr(name));
+const KIND = { swim: tr('Plávanie'), gym: 'Gym', cardio: tr('Kardio') };
 const TYPES = { swim: 'Swim', gym: 'WeightTraining', cardio: 'Other' }; // čo sa zapíše do Intervals.icu
 
 let client = null;
@@ -23,7 +25,9 @@ let request = 0; // odpoveď staršieho načítania sa zahodí
 
 // MARK: Obrazovky
 
-const nav = (current) => tabBar({ Tréningy: showWeek, Štatistiky: openStats, Rekordy: openRecords }, current);
+const nav = (current) => tabBar({
+  Tréningy: showWeek, Štatistiky: openStats, Rekordy: openRecords, Nastavenia: openSettings,
+}, current);
 
 const openRecords = () => { leaveWeek(); showRecords({ nav: nav('Rekordy') }); };
 const openStats = () => {
@@ -32,6 +36,10 @@ const openStats = () => {
     history, records: getRecords, nav: nav('Štatistiky'),
     onerror: (error) => error.invalidKey && (showConnect(error.message), true),
   });
+};
+const openSettings = () => {
+  leaveWeek();
+  showSettings({ nav: nav('Nastavenia'), athlete: localStorage.getItem(NAME) ?? '–', disconnect });
 };
 const leaveWeek = () => { request++; };
 
@@ -72,17 +80,17 @@ function showConnect(message = '') {
   const input = h('input', {
     id: 'key', type: 'password', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', required: true,
   });
-  const button = h('button', { class: 'primary' }, 'Pripojiť účet');
+  const button = h('button', { class: 'primary' }, tr('Pripojiť účet'));
   const status = h('p', { class: 'warn', role: 'alert' }, message);
   const connect = async (event) => {
     event.preventDefault();
     const key = input.value.trim();
     if (!key) return;
     button.disabled = true;
-    button.textContent = 'Overujem…';
+    button.textContent = tr('Overujem…');
     status.textContent = '';
     try {
-      if (!/^[\x21-\x7e]+$/.test(key)) throw new Error('Kľúč obsahuje nepovolené znaky. Skopíruj ho znova.');
+      if (!/^[\x21-\x7e]+$/.test(key)) throw new Error(tr('Kľúč obsahuje nepovolené znaky. Skopíruj ho znova.'));
       const candidate = new IntervalsClient(key);
       const athlete = await candidate.athlete();
       localStorage.setItem(KEY, key);
@@ -92,23 +100,23 @@ function showConnect(message = '') {
     } catch (error) {
       status.textContent = error.message;
       button.disabled = false;
-      button.textContent = 'Pripojiť účet';
+      button.textContent = tr('Pripojiť účet');
     }
   };
   show(
     h('h1', {}, 'Plavko'),
     !navigator.standalone && /iPhone|iPad/.test(navigator.userAgent) && h('section', { class: 'card' },
-      h('h2', {}, 'Najprv na plochu'),
-      h('p', {}, 'V Safari ťukni na Zdieľať a Pridať na plochu. Kľúč vlož až v appke otvorenej z plochy.')),
+      h('h2', {}, tr('Najprv na plochu')),
+      h('p', {}, tr('V Safari ťukni na Zdieľať a Pridať na plochu. Kľúč vlož až v appke otvorenej z plochy.'))),
     h('form', { class: 'card', onsubmit: connect },
-      h('h2', {}, 'Pripojiť Intervals.icu'),
+      h('h2', {}, tr('Pripojiť Intervals.icu')),
       h('ol', {},
-        h('li', {}, 'Otvor ', h('a', { href: 'https://intervals.icu/settings', target: '_blank', rel: 'noopener' },
-          'nastavenia Intervals.icu'), '.'),
-        h('li', {}, 'Úplne dole v Developer Settings vytvor API Key a skopíruj ho.'),
-        h('li', {}, 'Vlož ho sem.')),
-      h('label', { for: 'key' }, 'API kľúč'), input, button, status,
-      h('p', { class: 'muted' }, 'Kľúč zostane uložený len v tomto telefóne a posiela sa iba na intervals.icu. Plavko z účtu číta tréningy a zapisuje len to, čo v ňom sám uložíš.')),
+        h('li', {}, tr('Otvor '), h('a', { href: 'https://intervals.icu/settings', target: '_blank', rel: 'noopener' },
+          tr('nastavenia Intervals.icu')), '.'),
+        h('li', {}, tr('Úplne dole v Developer Settings vytvor API Key a skopíruj ho.')),
+        h('li', {}, tr('Vlož ho sem.'))),
+      h('label', { for: 'key' }, tr('API kľúč')), input, button, status,
+      h('p', { class: 'muted' }, tr('Kľúč zostane uložený len v tomto telefóne a posiela sa iba na intervals.icu. Plavko z účtu číta tréningy a zapisuje len to, čo v ňom sám uložíš.'))),
   );
 }
 
@@ -159,21 +167,20 @@ function renderWeek({ loading = false, error = '' } = {}) {
   });
   const done = trainings.filter((training) => !training.planned);
   const draft = getDraft();
-  const summary = loading ? 'Načítavam…'
-    : `${km(done.reduce((sum, t) => sum + t.meters, 0))} km · tréningy: ${done.length}`;
+  const summary = loading ? tr('Načítavam…')
+    : tr('{0} km · tréningy: {1}', km(done.reduce((sum, t) => sum + t.meters, 0)), done.length);
 
   show(
-    h('header', {}, h('h1', {}, 'Tréningy'), h('div', { class: 'actions' },
-      h('button', { onclick: showSettings }, 'Účet'),
-      h('button', { class: 'primary', 'aria-label': 'Pridať tréning', onclick: () => openEditor(newDraft(), null) }, '+'))),
-    draft && h('div', { class: 'card' }, h('p', {}, `Máš neuložený tréning${draft.name ? `: ${draft.name}` : ''}.`),
-      h('div', { class: 'pair' }, h('button', { onclick: () => resumeDraft(draft) }, 'Pokračovať'),
-        h('button', { onclick: () => { clearDraft(); showWeek(); } }, 'Zahodiť'))),
+    h('header', {}, h('h1', {}, tr('Tréningy')), h('div', { class: 'actions' },
+      h('button', { class: 'primary', 'aria-label': tr('Pridať tréning'), onclick: () => openEditor(newDraft(), null) }, '+'))),
+    draft && h('div', { class: 'card' }, h('p', {}, tr('Máš neuložený tréning{0}.', draft.name ? `: ${draft.name}` : '')),
+      h('div', { class: 'pair' }, h('button', { onclick: () => resumeDraft(draft) }, tr('Pokračovať')),
+        h('button', { onclick: () => { clearDraft(); showWeek(); } }, tr('Zahodiť')))),
     h('nav', { class: 'week' },
-      h('button', { 'aria-label': 'Predchádzajúci týždeň', onclick: () => moveWeek(-1) }, '‹'),
+      h('button', { 'aria-label': tr('Predchádzajúci týždeň'), onclick: () => moveWeek(-1) }, '‹'),
       h('div', {}, h('strong', {}, `${shortDate(monday)} – ${shortDate(addDays(monday, 6))}`),
         h('span', { class: 'muted', role: 'status' }, summary)),
-      h('button', { 'aria-label': 'Nasledujúci týždeň', onclick: () => moveWeek(1) }, '›')),
+      h('button', { 'aria-label': tr('Nasledujúci týždeň'), onclick: () => moveWeek(1) }, '›')),
     h('div', { class: 'strip' }, days.map(({ date, items, meters, key }) => {
       const kind = !items.length ? '' : items.some((t) => t.kind === 'swim') ? 'swim' : 'gym';
       return h('a', { href: `#d-${key}`, class: `${kind}${key === today ? ' today' : ''}` },
@@ -181,10 +188,10 @@ function renderWeek({ loading = false, error = '' } = {}) {
         h('span', {}, meters ? km(meters) : '\u00a0'));
     })),
     error && h('div', { class: 'card' }, h('p', { class: 'warn', role: 'alert' }, error),
-      h('button', { onclick: showWeek }, 'Skúsiť znova')),
+      h('button', { onclick: showWeek }, tr('Skúsiť znova'))),
     ...days.map(({ date, items, key }) => h('section', { id: `d-${key}`, class: items.length ? 'card' : 'card free' },
       h('h2', {}, `${weekday(date, 'long')} ${shortDate(date)}`, !items.length && !loading && !error
-        && h('span', { class: 'muted' }, 'voľno')),
+        && h('span', { class: 'muted' }, tr('voľno'))),
       items.map(trainingRow))),
     nav('Tréningy'),
   );
@@ -194,7 +201,7 @@ async function resumeDraft(draft) {
   if (!draft.id) return openEditor(draft, null);
   try {
     const training = (await client.trainings(draft.day, draft.day)).find((item) => item.id === draft.id);
-    if (!training) throw new Error('Rozpísaný tréning už v Intervals.icu nie je.');
+    if (!training) throw new Error(tr('Rozpísaný tréning už v Intervals.icu nie je.'));
     openEditor(draft, training);
   } catch (error) {
     renderWeek({ error: error.message });
@@ -204,10 +211,10 @@ async function resumeDraft(draft) {
 function trainingRow(training) {
   const { workout, activity } = training;
   let note = '';
-  if (training.planned) note = 'naplánované';
-  else if (training.kind === 'swim' && !training.meters) note = 'doplň série alebo km';
-  else if (workout && !workout.matchesDeclared) note = 'skontroluj súčet';
-  const amount = training.meters ? `${training.meters.toLocaleString('sk-SK')} m`
+  if (training.planned) note = tr('naplánované');
+  else if (training.kind === 'swim' && !training.meters) note = tr('doplň série alebo km');
+  else if (workout && !workout.matchesDeclared) note = tr('skontroluj súčet');
+  const amount = training.meters ? `${training.meters.toLocaleString(LOCALE)} m`
     : activity?.moving_time ? `${Math.round(activity.moving_time / 60)} min` : '';
   return h('button', { class: `row ${training.kind}`, onclick: () => showTraining(training) },
     h('span', { class: 'what' }, h('b', {}, training.name),
@@ -221,12 +228,12 @@ function trainingRow(training) {
 function showTraining(training) {
   const { activity, workout } = training;
   const facts = [
-    training.meters && ['Vzdialenosť', `${training.meters.toLocaleString('sk-SK')} m`],
+    training.meters && [tr('Vzdialenosť'), `${training.meters.toLocaleString(LOCALE)} m`],
     training.meters && Math.round(activity?.distance ?? 0) > 0 && Math.round(activity.distance) !== training.meters
-      && ['Podľa hodiniek', `${Math.round(activity.distance).toLocaleString('sk-SK')} m`],
-    activity?.moving_time && ['Čas', formatDuration(activity.moving_time)],
-    activity?.average_heartrate && ['Priemerný tep', String(Math.round(activity.average_heartrate))],
-    activity?.max_heartrate && ['Maximálny tep', String(Math.round(activity.max_heartrate))],
+      && [tr('Podľa hodiniek'), `${Math.round(activity.distance).toLocaleString(LOCALE)} m`],
+    activity?.moving_time && [tr('Čas'), formatDuration(activity.moving_time)],
+    activity?.average_heartrate && [tr('Priemerný tep'), String(Math.round(activity.average_heartrate))],
+    activity?.max_heartrate && [tr('Maximálny tep'), String(Math.round(activity.max_heartrate))],
   ].filter(Boolean);
   const chart = h('div');
   const watch = h('div');
@@ -236,25 +243,25 @@ function showTraining(training) {
   const wasPlanned = training.planned && training.day <= dayKey(new Date());
 
   show(
-    back('Týždeň', () => { renderWeek(); scrollTo(0, 0); }),
+    back(tr('Týždeň'), () => { renderWeek(); scrollTo(0, 0); }),
     h('h1', {}, training.name),
-    h('p', { class: 'muted' }, [`${Number(training.day.slice(8))}. ${Number(training.day.slice(5, 7))}.`,
-      training.planned ? 'naplánované' : training.time].join(' · ')),
+    h('p', { class: 'muted' }, [shortDate(fromKey(training.day)),
+      training.planned ? tr('naplánované') : training.time].join(' · ')),
     facts.length && h('dl', { class: 'facts' }, facts.map(([name, value]) =>
       h('div', {}, h('dt', {}, name), h('dd', {}, value)))),
     activity && ratingCard(activity),
     chart, workout && setList(workout), gym?.exercises.length > 0 && gymList(gym),
     h('button', { onclick: () => openEditor(draftOf(training), training) },
-      training.kind === 'swim' ? 'Upraviť série' : training.kind === 'gym' ? 'Upraviť cviky' : 'Upraviť poznámku'),
+      training.kind === 'swim' ? tr('Upraviť série') : training.kind === 'gym' ? tr('Upraviť cviky') : tr('Upraviť poznámku')),
     gym?.exercises.length > 0 && copyForm(client, training, changed),
     wasPlanned && training.kind !== 'swim' && h('button', {
       onclick: ({ target }) => run(target, status, async () => { await client.markDone(training); changed(training.day); }),
-    }, 'Označiť ako hotový'),
-    training.own && confirmButton('Zmazať tréning', 'Naozaj zmazať?', (button) =>
+    }, tr('Označiť ako hotový')),
+    training.own && confirmButton(tr('Zmazať tréning'), tr('Naozaj zmazať?'), (button) =>
       run(button, status, async () => { await client.remove(training); changed(training.day); })),
-    activity && h('details', { class: 'card' }, h('summary', {}, 'Zmeniť druh tréningu'), kindTabs(training)),
+    activity && h('details', { class: 'card' }, h('summary', {}, tr('Zmeniť druh tréningu')), kindTabs(training)),
     watch, status,
-    training.text && h('details', { class: 'card' }, h('summary', {}, 'Pôvodný popis'), h('pre', {}, training.text)),
+    training.text && h('details', { class: 'card' }, h('summary', {}, tr('Pôvodný popis')), h('pre', {}, training.text)),
   );
   scrollTo(0, 0);
   if (!activity) return;
@@ -279,20 +286,20 @@ function ratingCard(activity) {
       type: 'button', 'aria-label': `${title}: ${name}`, onclick: () => choose(i + 1),
     }, text));
     const paint = () => {
-      label.textContent = activity[field] ? describe(activity[field]) : 'nezadané';
+      label.textContent = activity[field] ? describe(activity[field]) : tr('nezadané');
       buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i + 1 === activity[field])));
     };
     const choose = async (value) => {
       if (value === activity[field]) return;
       buttons.forEach((button) => { button.disabled = true; });
       status.textContent = '';
-      label.textContent = 'Ukladám…';
+      label.textContent = tr('Ukladám…');
       try {
         await client.rate(activity.id, { [field]: value });
         activity[field] = value;
         years.clear();
       } catch (error) {
-        status.textContent = `Neuložené: ${error.message}`;
+        status.textContent = tr('Neuložené: {0}', error.message);
       }
       buttons.forEach((button) => { button.disabled = false; });
       paint();
@@ -301,15 +308,15 @@ function ratingCard(activity) {
     return [h('h2', {}, title, label), h('div', { class: 'scale' }, buttons)];
   };
   return h('section', { class: 'card' },
-    scale('Pocit', 'feel', FEEL, (value) => FEEL[value - 1]?.[1] ?? String(value)),
-    scale('Náročnosť', 'icu_rpe', EFFORT.map((name, i) => [String(i + 1), `${i + 1}, ${name}`]),
+    scale(tr('Pocit'), 'feel', FEEL, (value) => FEEL[value - 1]?.[1] ?? String(value)),
+    scale(tr('Náročnosť'), 'icu_rpe', EFFORT.map((name, i) => [String(i + 1), `${i + 1}, ${name}`]),
       (value) => `${value}/10${EFFORT[value - 1] ? ` · ${EFFORT[value - 1]}` : ''}`),
     status);
 }
 
 function kindTabs(training) {
   const status = h('p', { class: 'warn', role: 'alert' });
-  const choices = tabs('Druh tréningu', { swim: 'Plávanie', gym: 'Gym', cardio: 'Kardio' }, training.kind, (kind) => {
+  const choices = tabs(tr('Druh tréningu'), { swim: tr('Plávanie'), gym: 'Gym', cardio: tr('Kardio') }, training.kind, (kind) => {
     if (kind === training.kind) return;
     run(choices, status, async () => { await client.setType(training, TYPES[kind]); changed(training.day); });
   });
@@ -318,45 +325,32 @@ function kindTabs(training) {
 
 function setList(workout) {
   const total = !workout.sets.length ? null : workout.matchesDeclared
-    ? h('p', { class: 'muted' }, `Súčet sérií: ${workout.meters} m`)
-    : h('p', { class: 'warn' }, `Súčet sérií je ${workout.meters} m, v zápise je ${workout.declaredMeters} m.`);
+    ? h('p', { class: 'muted' }, tr('Súčet sérií: {0} m', workout.meters))
+    : h('p', { class: 'warn' }, tr('Súčet sérií je {0} m, v zápise je {1} m.', workout.meters, workout.declaredMeters));
   return h('section', { class: 'card' },
-    h('h2', {}, 'Série', h('span', { class: 'muted' }, `${workout.poolLength} m bazén`)),
+    h('h2', {}, tr('Série'), h('span', { class: 'muted' }, tr('{0} m bazén', workout.poolLength))),
     h('ul', {}, workout.lines.map(({ set, note }) => (set
       ? h('li', {}, describeSet(set), h('code', {}, set.source),
-        set.needsReview && h('small', { class: 'warn' }, 'Skontroluj rozdelenie štýlov'))
-      : h('li', {}, note, h('small', { class: 'warn' }, 'Nerozpoznané, neráta sa'))))),
+        set.needsReview && h('small', { class: 'warn' }, tr('Skontroluj rozdelenie štýlov')))
+      : h('li', {}, note, h('small', { class: 'warn' }, tr('Nerozpoznané, neráta sa')))))),
     total);
 }
 
 function gymList({ exercises, notes }) {
   const sets = exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0);
   return h('section', { class: 'card' },
-    h('h2', {}, 'Cviky', h('span', { class: 'muted' }, `cviky: ${exercises.length} · série: ${sets}`)),
-    h('ul', {}, exercises.map((exercise) => h('li', {}, h('b', {}, exercise.name),
+    h('h2', {}, tr('Cviky'), h('span', { class: 'muted' }, tr('cviky: {0} · série: {1}', exercises.length, sets))),
+    h('ul', {}, exercises.map((exercise) => h('li', {}, h('b', {}, tr(exercise.name)),
       h('span', { class: 'muted' }, exercise.sets.map(formatSet).join(', '))))),
     notes.map((note) => h('p', { class: 'muted' }, note)));
 }
 
 function intervalList(intervals) {
-  return h('details', { class: 'card' }, h('summary', {}, `Úseky z hodiniek (${intervals.length})`),
+  return h('details', { class: 'card' }, h('summary', {}, tr('Úseky z hodiniek ({0})', intervals.length)),
     h('ul', {}, intervals.map((item) => h('li', { class: 'lap' },
-      h('span', {}, item.type === 'RECOVERY' ? 'prestávka' : `${Math.round(item.distance ?? 0)} m`),
-      h('span', { class: 'muted' }, item.average_heartrate ? `tep ${Math.round(item.average_heartrate)}` : ''),
+      h('span', {}, item.type === 'RECOVERY' ? tr('prestávka') : `${Math.round(item.distance ?? 0)} m`),
+      h('span', { class: 'muted' }, item.average_heartrate ? tr('tep {0}', Math.round(item.average_heartrate)) : ''),
       h('span', {}, formatDuration(item.moving_time ?? 0))))));
-}
-
-// MARK: Účet
-
-function showSettings() {
-  leaveWeek();
-  show(
-    back('Týždeň', showWeek),
-    h('h1', {}, 'Účet'),
-    h('section', { class: 'card' }, h('h2', {}, 'Intervals.icu'),
-      h('p', {}, `Pripojený: ${localStorage.getItem(NAME) ?? '–'}`),
-      h('button', { onclick: disconnect }, 'Odpojiť účet a zmazať kľúč')),
-  );
 }
 
 // Po návrate do appky z pozadia načíta nové tréningy, ak je otvorený týždeň.
@@ -366,6 +360,7 @@ document.addEventListener('visibilitychange', () => {
   if (root.querySelector('.strip')) loadWeek();
 });
 
+document.documentElement.lang = language;
 const saved = localStorage.getItem(KEY);
 if (saved) {
   client = new IntervalsClient(saved);

@@ -1,14 +1,15 @@
 // Číta voľný zápis tréningu z popisu v Intervals.icu.
 // Rovnaké pravidlá ako PlavkoCore/WorkoutParser.swift; pri zmene uprav oboje.
+import { tr } from './i18n.js';
 
-export const STROKES = { free: 'kraul', back: 'znak', breast: 'prsia', fly: 'motýlik', medley: 'polohové' };
+export const STROKES = { free: tr('kraul'), back: tr('znak'), breast: tr('prsia'), fly: tr('motýlik'), medley: tr('polohové') };
 const EQUIPMENT = {
-  fins: 'plutvy', paddles: 'packy', smallPaddles: 'malé packy', pullBuoy: 'osmička',
-  snorkel: 'šnorchel', board: 'doska', raceSuit: 'pretekárske plavky',
+  fins: tr('plutvy'), paddles: tr('packy'), smallPaddles: tr('malé packy'), pullBuoy: tr('osmička'),
+  snorkel: tr('šnorchel'), board: tr('doska'), raceSuit: tr('pretekárske plavky'),
 };
 const TAGS = {
-  warmUp: 'rozplávanie', coolDown: 'vyplávanie', easy: 'voľne', drill: 'technika',
-  racePace: 'pretekové tempo', fast: 'rýchlo',
+  warmUp: tr('rozplávanie'), coolDown: tr('vyplávanie'), easy: tr('voľne'), drill: tr('technika'),
+  racePace: tr('pretekové tempo'), fast: tr('rýchlo'),
 };
 
 const swim = (stroke) => ({ stroke, kick: false });
@@ -118,13 +119,13 @@ export function parseWorkout(text) {
 /** Ako Plavko riadok pochopil, napríklad „12 × 75 m kraul, packy, prestávka 0:15“. */
 export function describeSet(set) {
   const dose = set.repetitions > 1 ? `${set.repetitions} × ${set.distance} m` : `${set.distance} m`;
-  const strokes = set.shares.map((s) => STROKES[s.stroke] + (s.kick ? ' nohy' : '')).join(' + ');
+  const strokes = set.shares.map((s) => STROKES[s.stroke] + (s.kick ? ` ${tr('nohy')}` : '')).join(' + ');
   const parts = [`${dose} ${strokes}`];
   parts.push(...set.equipment.map((item) => EQUIPMENT[item]), ...set.tags.map((item) => TAGS[item]));
-  if (set.breathing.length) parts.push(`dýchanie ${set.breathing.join('-')}`);
-  if (set.sendOff !== null) parts.push(`štart každých ${formatDuration(set.sendOff)}`);
-  if (set.rest !== null) parts.push(`prestávka ${formatDuration(set.rest)}`);
-  if (set.times.length) parts.push(`časy ${set.times.map(formatDuration).join(', ')}`);
+  if (set.breathing.length) parts.push(tr('dýchanie {0}', set.breathing.join('-')));
+  if (set.sendOff !== null) parts.push(tr('štart každých {0}', formatDuration(set.sendOff)));
+  if (set.rest !== null) parts.push(tr('prestávka {0}', formatDuration(set.rest)));
+  if (set.times.length) parts.push(tr('časy {0}', set.times.map(formatDuration).join(', ')));
   return set.rounds > 1 ? `${set.rounds}× (${parts.join(', ')})` : parts.join(', ');
 }
 
