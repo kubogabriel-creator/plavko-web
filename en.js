@@ -43,6 +43,7 @@ export const EN = {
   'V zápise je {0} m, súčet sérií je {1} m.': 'The description says {0} m, the sets add up to {1} m.',
   'Bicykel': 'Cycling', 'Beh': 'Running', 'Veslovanie': 'Rowing', 'Eliptický trenažér': 'Elliptical', 'Chôdza': 'Walking', 'Iné': 'Other',
   // Gym
+  'Pridať {0}': 'Add {0}', 'Nákres: {0}': 'Drawing: {0}', 'Zapája:': 'Muscles:', 'Zavrieť': 'Close',
   'Pridať cvik': 'Add exercise', 'Vlastný cvik': 'Custom exercise', 'Pridať': 'Add', '+ séria': '+ set', 'Odstrániť {0}': 'Remove {0}',
   'Odstrániť {0}. sériu': 'Remove set {0}', 'sekundy': 'seconds', 'opakovania': 'reps', 'kg (nepovinné)': 'kg (optional)',
   'Kopírovať na iný deň': 'Copy to another day', 'Na ktorý deň': 'To which day', 'Skopírovať': 'Copy',

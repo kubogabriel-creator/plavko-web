@@ -1,5 +1,6 @@
 import { addDays, dayKey, fromKey, kilograms, km, shortDate, startOfWeek, weekday } from './dates.js';
 import { clearDraft, copyForm, draftOf, getDraft, newDraft, showEditor } from './editor.js';
+import { exerciseLink } from './exercise-view.js';
 import { formatSet, parseGym } from './gym.js';
 import { heartCards } from './heart.js';
 import { LOCALE, decimal, language, tr } from './i18n.js';
@@ -421,7 +422,7 @@ function gymList({ exercises, notes }) {
   const sets = exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0);
   return h('section', { class: 'card' },
     h('h2', {}, tr('Cviky'), h('span', { class: 'muted' }, tr('cviky: {0} · série: {1}', exercises.length, sets))),
-    h('ul', {}, exercises.map((exercise) => h('li', {}, h('b', {}, tr(exercise.name)),
+    h('ul', {}, exercises.map((exercise) => h('li', {}, exerciseLink(exercise.name),
       h('span', { class: 'muted' }, exercise.sets.map(formatSet).join(', '))))),
     notes.map((note) => h('p', { class: 'muted' }, note)));
 }

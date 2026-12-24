@@ -1,5 +1,6 @@
 // Nový tréning, úprava popisu, zápis gymu a kopírovanie na iný deň.
 import { addDays, dayKey } from './dates.js';
+import { exerciseLink } from './exercise-view.js';
 import { CATALOG, formatGym, isTimed, parseGym } from './gym.js';
 import { decimal, tr } from './i18n.js';
 import { describeSet, parseWorkout } from './parser.js';
@@ -163,7 +164,7 @@ function gymForm(draft, redraw, remember) {
   };
 
   const exercises = gym.exercises.map((exercise, index) => h('section', { class: 'card exercise' },
-    h('h2', {}, exercise.name, h('button', {
+    h('h2', {}, exerciseLink(exercise.name), h('button', {
       type: 'button', 'aria-label': tr('Odstrániť {0}', exercise.name), onclick: () => { gym.exercises.splice(index, 1); redraw(); },
     }, '✕')),
     exercise.sets.map((set, i) => h('div', { class: 'set' },
@@ -187,8 +188,9 @@ function gymForm(draft, redraw, remember) {
   return h('div', { class: 'form' }, exercises,
     h('section', { class: 'card' }, h('h2', {}, tr('Pridať cvik')),
       Object.entries(CATALOG).map(([group, names]) => h('details', {}, h('summary', {}, tr(group)),
-        h('div', { class: 'chips' }, names.map((name) =>
-          h('button', { type: 'button', onclick: () => addExercise(tr(name)) }, tr(name)))))),
+        h('ul', { class: 'catalog' }, names.map((name) => h('li', {},
+          exerciseLink(name, () => addExercise(tr(name))),
+          h('button', { type: 'button', 'aria-label': tr('Pridať {0}', tr(name)), onclick: () => addExercise(tr(name)) }, '+')))))),
       h('div', { class: 'pair' }, custom, h('button', { type: 'button', onclick: addCustom }, tr('Pridať')))));
 }
 
