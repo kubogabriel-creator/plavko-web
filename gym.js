@@ -6,13 +6,15 @@ import { decimal, tr } from './i18n.js';
 
 export const CATALOG = {
   Hrudník: ['Bench press', 'Šikmý bench press', 'Tlaky s jednoručkami', 'Rozpažovanie', 'Kliky', 'Dipy'],
-  Chrbát: ['Zhyby', 'Sťahovanie kladky', 'Príťahy v predklone', 'Príťahy na kladke', 'Pullover', 'Hyperextenzie'],
-  Nohy: ['Drep', 'Predný drep', 'Mŕtvy ťah', 'Rumunský mŕtvy ťah', 'Výpady', 'Leg press', 'Výskoky na debnu', 'Hip thrust', 'Výpony na lýtka'],
-  Ramená: ['Tlak nad hlavu', 'Upažovanie', 'Face pull', 'Vonkajšia rotácia ramena'],
+  Chrbát: ['Zhyby', 'Sťahovanie kladky', 'Príťahy v predklone', 'Príťahy na kladke', 'Pullover', 'Hyperextenzie', 'Stláčanie vystretými rukami', 'Príťahy v ľahu na lavičke', 'Príťah jednoručky'],
+  Nohy: ['Drep', 'Predný drep', 'Mŕtvy ťah', 'Rumunský mŕtvy ťah', 'Výpady', 'Leg press', 'Výskoky na debnu', 'Hip thrust', 'Výpony na lýtka', 'Kozácky drep'],
+  Ramená: ['Tlak nad hlavu', 'Upažovanie', 'Face pull', 'Vonkajšia rotácia ramena', 'Vnútorná rotácia ramena', 'Zdvihy do Y', 'Klik plus'],
   Ruky: ['Bicepsový zdvih', 'Kladivový zdvih', 'Tricepsové stláčanie kladky', 'Francúzsky tlak'],
-  Core: ['Plank', 'Bočný plank', 'Hollow hold', 'Prednožovanie vo vise', 'Russian twist', 'Dead bug', 'Hody medicinbalom'],
+  Core: ['Plank', 'Bočný plank', 'Hollow hold', 'Prednožovanie vo vise', 'Russian twist', 'Dead bug', 'Hody medicinbalom', 'Kraulové nohy v ľahu', 'Plank s kraulovým záberom'],
+  Výbušnosť: ['Výskok z drepu', 'Skok do diaľky', 'Vysoký ťah'],
+  Expandery: ['Expander kraul', 'Expander motýľ', 'Expander znak', 'Expander prsia', 'Expander záchyt', 'Expander dotiahnutie', 'Expander rozpažovanie'],
 };
-const TIMED = ['Plank', 'Bočný plank', 'Hollow hold'];
+const TIMED = ['Plank', 'Bočný plank', 'Hollow hold', 'Kraulové nohy v ľahu'];
 export const isTimed = (name) => TIMED.some((timed) => name === timed || name === tr(timed));
 
 const number = (value) => Number(String(value).replace(',', '.'));

@@ -147,6 +147,82 @@ const TEXTS = {
     sk: ['brucho, široký sval chrbta, ramená', ['Postav sa s nohami na šírku ramien a loptu zdvihni nad hlavu.', 'Celým telom ju hoď silno o zem pred seba.', 'Zodvihni ju z podrepu a opakuj.'], 'Kresba ukazuje hod o zem. Použi loptu, ktorá sa veľmi neodráža.'],
     en: ['abs, lats, shoulders', ['Stand with your feet shoulder-width apart and raise the ball overhead.', 'Use your whole body to slam it into the floor in front of you.', 'Pick it up from a squat and repeat.'], 'The drawing shows a slam. Use a ball that does not bounce much.'],
   },
+  'Stláčanie vystretými rukami': {
+    sk: ['široký sval chrbta, triceps', ['Postav sa ku kladke, mierne sa predkloň a chyť tyč vystretými rukami.', 'Stlač tyč oblúkom až k stehnám.', 'Pomaly ju pusti späť do výšky hlavy.'], 'Lakte sa takmer neohýbajú. Pohyb sa podobá záberu pod vodou.'],
+    en: ['lats, triceps', ['Stand at the cable, lean forward slightly and grip the bar with straight arms.', 'Push the bar down in an arc to your thighs.', 'Let it back up slowly to head height.'], 'Your elbows barely bend. The movement is similar to the underwater pull.'],
+  },
+  'Príťahy v ľahu na lavičke': {
+    sk: ['stred chrbta, široký sval chrbta, biceps', ['Ľahni si na brucho na vysokú lavičku a činku chyť pod ňou.', 'Pritiahni činku k lavičke, lakte idú hore popri tele.', 'Krátko zastav a pomaly ju spusti.'], 'Hrudník zostáva na lavičke, takže si nepomôžeš švihom.'],
+    en: ['middle back, lats, biceps', ['Lie face down on a high bench and grip the bar underneath it.', 'Pull the bar to the bench, elbows going up along your body.', 'Pause briefly and lower it slowly.'], 'Your chest stays on the bench, so you cannot cheat by swinging.'],
+  },
+  'Príťah jednoručky': {
+    sk: ['široký sval chrbta, stred chrbta, biceps', ['Jednou rukou sa opri o lavičku a rovno sa predkloň.', 'Pritiahni jednoručku smerom k boku.', 'Pomaly ju spusti a po sérii vymeň ruky.'], 'Ťahaj k boku, nie k hrudníku. Rameno drž ďalej od ucha.'],
+    en: ['lats, middle back, biceps', ['Brace one hand on a bench and lean forward with a flat back.', 'Pull the dumbbell towards your hip.', 'Lower it slowly and switch arms after the set.'], 'Pull to your hip, not to your chest. Keep your shoulder away from your ear.'],
+  },
+  'Kozácky drep': {
+    sk: ['vnútorné a predné stehná, zadok', ['Postav sa naširoko, špičky mierne von.', 'Prenes váhu na jednu nohu a choď do drepu, druhá noha zostane vystretá.', 'Vráť sa do stredu a choď na druhú stranu.'], 'Choď len tak hlboko, kým päta zostáva na zemi. Rozvíja aj pohyblivosť bokov, ktorú treba pri prsiach.'],
+    en: ['inner thighs, quads, glutes', ['Take a wide stance with your toes slightly out.', 'Shift your weight to one leg and squat while the other leg stays straight.', 'Come back to the middle and go to the other side.'], 'Only go as deep as your heel stays down. It also builds the hip mobility you need for breaststroke.'],
+  },
+  'Vnútorná rotácia ramena': {
+    sk: ['malé svaly okolo ramena', ['Gumu upevni vo výške pása a postav sa k nej bokom, lakeť ohnutý pri tele.', 'Pritiahni ruku pomaly pred brucho.', 'Kontrolovane ju pusti späť a potom vymeň ruky.'], 'Pod lakeť si môžeš dať zložený uterák. Začni s ľahkou gumou.'],
+    en: ['small muscles around the shoulder', ['Anchor the band at waist height and stand side-on to it, elbow bent at your side.', 'Slowly pull your hand in front of your stomach.', 'Let it back with control, then switch arms.'], 'You can hold a folded towel under your elbow. Start with a light band.'],
+  },
+  'Zdvihy do Y': {
+    sk: ['svaly medzi lopatkami, zadné ramená', ['Ľahni si na brucho, ruky daj do strán, palce smerujú hore.', 'Stiahni lopatky a zdvihni ruky zo zeme.', 'Posuň ich k hlave do tvaru Y, na chvíľu podrž a spusti.'], 'Stačí to bez váhy. Krk drž uvoľnený a pozeraj do zeme.'],
+    en: ['muscles between the shoulder blades, rear shoulders', ['Lie face down with your arms out to the sides, thumbs up.', 'Squeeze your shoulder blades and lift your arms off the floor.', 'Move them towards your head into a Y, hold for a moment and lower.'], 'No weight is needed. Keep your neck relaxed and look at the floor.'],
+  },
+  'Klik plus': {
+    sk: ['pílovitý sval pod lopatkou, hrudník, triceps', ['Urob obyčajný klik.', 'Hore s vystretými rukami tlač ďalej do zeme, kým sa lopatky neroztiahnu od seba.', 'Na chvíľu podrž a vráť sa do kliku.'], 'Ľahšia verzia je na kolenách alebo opretý o stenu.'],
+    en: ['serratus muscle under the shoulder blade, chest, triceps', ['Do a normal push-up.', 'At the top, with straight arms, keep pushing into the floor until your shoulder blades spread apart.', 'Hold for a moment and go into the next push-up.'], 'For an easier version, do it on your knees or against a wall.'],
+  },
+  'Kraulové nohy v ľahu': {
+    sk: ['brucho, ohýbače bokov', ['Ľahni si na chrbát, ruky vedľa tela.', 'Zdvihni vystreté nohy kúsok nad zem.', 'Striedavo nimi kmitaj hore a dole ako pri kraulových nohách.'], 'Spodný chrbát drž pri zemi. Ak sa dvíha, daj nohy vyššie. Počíta sa čas.'],
+    en: ['abs, hip flexors', ['Lie on your back with your arms at your sides.', 'Raise your straight legs a little off the floor.', 'Kick them up and down in turn as in freestyle.'], 'Keep your lower back on the floor. If it lifts, raise your legs higher. It is measured in time.'],
+  },
+  'Plank s kraulovým záberom': {
+    sk: ['brucho, ramená', ['Začni vo vzpore na vystretých rukách.', 'Jednou rukou opíš veľký kruh ako pri kraule.', 'Polož ju späť a zopakuj druhou rukou.'], 'Boky drž čo najviac v pokoji. Širší postoj nôh to uľahčí.'],
+    en: ['abs, shoulders', ['Start in a push-up position with straight arms.', 'Move one arm in a big circle as in freestyle.', 'Put it back down and repeat with the other arm.'], 'Keep your hips as still as you can. A wider stance makes it easier.'],
+  },
+  'Výskok z drepu': {
+    sk: ['stehná, zadok, lýtka', ['Postav sa na šírku ramien a choď do drepu.', 'Vyskoč čo najvyššie, ruky švihni hore.', 'Dopadni mäkko a pred ďalším skokom sa zastav.'], 'Dôležitá je rýchlosť, nie veľa opakovaní. Pomáha pri štarte a obrátke.'],
+    en: ['quads, glutes, calves', ['Stand shoulder-width apart and go into a squat.', 'Jump as high as you can and swing your arms up.', 'Land softly and pause before the next jump.'], 'Speed matters, not lots of reps. It helps with starts and turns.'],
+  },
+  'Skok do diaľky': {
+    sk: ['zadok, stehná, lýtka', ['Postav sa na šírku bokov, pokrč kolená a daj ruky dozadu.', 'Švihni rukami a odraz sa čo najďalej dopredu.', 'Dopadni mäkko do podrepu a chvíľu zostaň stáť.'], 'Podobá sa odrazu z bloku. Skáč na mäkkej, nešmykľavej podlahe.'],
+    en: ['glutes, quads, calves', ['Stand hip-width apart, bend your knees and take your arms back.', 'Swing your arms and jump forward as far as you can.', 'Land softly in a half squat and hold for a moment.'], 'It is similar to the push off the block. Jump on a soft, non-slip floor.'],
+  },
+  'Vysoký ťah': {
+    sk: ['zadok, zadné stehná, horný chrbát', ['Osku drž pri stehnách, mierne pokrč kolená a predkloň sa.', 'Prudko vystri boky a kolená.', 'Švih nôh dokonči ťahom osky k hrudníku, lakte idú hore.'], 'Silu dávajú nohy, nie ruky. Techniku sa nauč s trénerom a s ľahkou osou.'],
+    en: ['glutes, hamstrings, upper back', ['Hold the bar at your thighs, bend your knees slightly and lean forward.', 'Straighten your hips and knees explosively.', 'Finish the leg drive by pulling the bar to your chest, elbows high.'], 'The power comes from your legs, not your arms. Learn it with a coach and a light bar.'],
+  },
+  'Expander kraul': {
+    sk: ['široký sval chrbta, triceps, ramená', ['Expander upevni vo výške hrudníka, odstúp, aby bol napnutý, a predkloň sa s rovným chrbtom.', 'Jednou rukou zaber ako pri kraule, lakeť drž vysoko a dotiahni až za bok.', 'Ruku pomaly vráť dopredu, kým druhá zaberá.'], 'Opakovanie je jeden záber každou rukou. Radšej ľahšia guma a presný záber.'],
+    en: ['lats, triceps, shoulders', ['Anchor the cord at chest height, step back until it is tight and lean forward with a flat back.', 'Pull with one arm as in freestyle, keep your elbow high and finish past your hip.', 'Slowly return the arm forward while the other one pulls.'], 'One rep is one pull with each arm. A lighter cord and a precise pull are better.'],
+  },
+  'Expander motýľ': {
+    sk: ['široký sval chrbta, triceps, hrudník', ['Expander upevni vo výške hrudníka, odstúp a predkloň sa s rovným chrbtom.', 'Zaber oboma rukami naraz, najprv predlaktím, lakte zostávajú vysoko.', 'Rýchlo dotiahni za boky a pomaly vráť ruky dopredu.'], 'Záber začni pomaly a ku koncu zrýchli. Trup sa nehojdá.'],
+    en: ['lats, triceps, chest', ['Anchor the cord at chest height, step back and lean forward with a flat back.', 'Pull with both arms at once, forearms first, elbows staying high.', 'Finish fast past your hips and return your arms slowly.'], 'Start the pull slowly and speed up towards the end. Your torso does not rock.'],
+  },
+  'Expander znak': {
+    sk: ['široký sval chrbta, ramená, triceps', ['Expander upevni nízko, ľahni si na lavičku na chrbát, hlavou k nemu.', 'Zo vzpaženia zaber jednou rukou popri boku až k stehnu.', 'Ruku pomaly vráť za hlavu, kým druhá zaberá.'], 'Začni s ľahkou gumou a ruku za hlavou nenaťahuj cez bolesť.'],
+    en: ['lats, shoulders, triceps', ['Anchor the cord low and lie on your back on a bench with your head towards it.', 'From overhead, pull with one arm along your side to your thigh.', 'Slowly return the arm behind your head while the other one pulls.'], 'Start with a light cord and do not stretch your arm overhead through pain.'],
+  },
+  'Expander prsia': {
+    sk: ['hrudník, široký sval chrbta, predlaktia', ['Expander upevni vo výške hrudníka, odstúp, predkloň sa a ruky vystri dopredu.', 'Roztiahni ruky do strán a zaber predlaktím, lakte drž vysoko.', 'Spoj ruky pred hrudníkom a vystri ich dopredu.'], 'Lakte neťahaj za ramená. Kresba je pohľad zhora.'],
+    en: ['chest, lats, forearms', ['Anchor the cord at chest height, step back, lean forward and stretch your arms out.', 'Sweep your hands outwards and pull with your forearms, elbows high.', 'Bring your hands together in front of your chest and stretch them forward.'], 'Do not pull your elbows behind your shoulders. The drawing is a view from above.'],
+  },
+  'Expander záchyt': {
+    sk: ['široký sval chrbta, predlaktia, ramená', ['Expander upevni vo výške hrudníka, odstúp a v predklone vystri ruky dopredu.', 'Bez pohybu lakťov dole otoč predlaktia, kým prsty nesmerujú k zemi.', 'Na chvíľu podrž a pomaly sa vráť.'], 'Je to len prvá časť záberu. Lakeť je celý čas vyššie ako dlaň.'],
+    en: ['lats, forearms, shoulders', ['Anchor the cord at chest height, step back, lean forward and stretch your arms out.', 'Without dropping your elbows, turn your forearms until your fingers point to the floor.', 'Hold for a moment and return slowly.'], 'This is only the first part of the pull. Your elbow stays higher than your hand.'],
+  },
+  'Expander dotiahnutie': {
+    sk: ['triceps', ['Expander upevni vo výške hrudníka, odstúp, predkloň sa a lakte pritlač k telu.', 'Vystri ruky dozadu popri bokoch.', 'Na konci napni triceps a pomaly sa vráť.'], 'Hýbe sa len predlaktie. Je to posledná časť záberu.'],
+    en: ['triceps', ['Anchor the cord at chest height, step back, lean forward and press your elbows to your sides.', 'Straighten your arms back past your hips.', 'Squeeze your triceps at the end and return slowly.'], 'Only your forearms move. This is the last part of the pull.'],
+  },
+  'Expander rozpažovanie': {
+    sk: ['zadné ramená, svaly medzi lopatkami', ['Chyť gumu oboma rukami pred sebou vo výške ramien.', 'Roztiahni ju do strán a stiahni lopatky k sebe.', 'Pomaly vráť ruky dopredu.'], 'Ramená netlač k ušiam. Dobré na rozcvičenie pred plávaním.'],
+    en: ['rear shoulders, muscles between the shoulder blades', ['Hold the band with both hands in front of you at shoulder height.', 'Pull it apart to the sides and squeeze your shoulder blades.', 'Slowly bring your arms back to the front.'], 'Do not shrug your shoulders. It is a good warm-up before swimming.'],
+  },
 };
 
 /** Názov z katalógu pre cvik zapísaný po slovensky alebo po anglicky; vlastný cvik vráti undefined. */

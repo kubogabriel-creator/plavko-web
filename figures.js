@@ -33,6 +33,7 @@ const line = (a, b, width = 5, color = GEAR) => `<path d="M${at(a)}L${at(b)}" st
 const box = (x, y, w, h, r = 3) => `<rect x="${n(x)}" y="${n(y)}" width="${w}" height="${h}" rx="${r}" fill="${GEAR}"/>`;
 const floor = (y = 180) => line([4, y], [236, y], 2, 'var(--fig-floor)');
 const cable = (a, b) => line(a, b, 1.6, STEEL);
+const cord = (a, b) => line(a, b, 2.4, 'var(--orange)');
 /** Kotúč alebo jednoručka pri pohľade na koniec osky. */
 const plate = (p, r) => `<circle cx="${n(p[0])}" cy="${n(p[1])}" r="${r}" fill="var(--fig-plate)" stroke="${STEEL}" stroke-width="2"/>${dot(p, Math.min(3.5, r / 3), STEEL)}`;
 const ball = (p, r = 11) => `<circle cx="${n(p[0])}" cy="${n(p[1])}" r="${r}" fill="var(--fig-plate)" stroke="${STEEL}" stroke-width="2"/>`;
@@ -322,9 +323,151 @@ const FIGURES = {
     return floor() + side({ hip, sh, an: [110, 173], ha, muscles: (b) => belly(b) + muscle(b.sh, b.hip, 0.3, 3, 10, 4.5) })
       + ball(mix(plus(ha, 6, mix(-6, 8, t)), [ha[0] + 12, 168], drop));
   }],
+
+  'Stláčanie vystretými rukami': [0.15, (t) => {
+    const hip = [98, 107];
+    const sh = from(hip, -1.2, TORSO);
+    const ha = from(sh, mix(-0.4, 1.75, t), 45);
+    return floor() + box(192, 6, 14, 174) + line([176, 10], [198, 10]) + cable([176, 12], ha)
+      + side({ hip, sh, an: [104, 173], ha, muscles: backMuscle, front: (b) => triceps(b) + dumbbellGrip(ha) });
+  }],
+  'Príťahy v ľahu na lavičke': [0.9, (t) => {
+    const ha = mix([152, 132], [146, 115], t);
+    return floor() + box(50, 97, 112, 7) + line([66, 104], [66, 180]) + line([124, 104], [124, 180]) + side({
+      hip: [104, 86], sh: [150, 85], kn: [69, 88], an: [36, 91], toe: [28, 101], ha, elbow: 1, gear: plate(ha, 15), muscles: (b) => muscle(b.sh, b.hip, 0.35, 4, 14, 5), front: biceps(t),
+    });
+  }],
+  'Príťah jednoručky': [0.9, (t) => {
+    const hip = [90, 109];
+    const ha = mix([133, 134], [104, 113], t);
+    return floor() + box(146, 132, 66, 8, 4) + line([158, 140], [158, 180]) + line([200, 140], [200, 180]) + side({
+      hip, sh: from(hip, -0.42, TORSO), an: [106, 173], ha, elbow: 1, far: { an: [58, 166], toe: [64, 178], ha: [164, 129], elbow: -1 }, muscles: backMuscle, front: (b) => biceps(t)(b) + dumbbell(ha),
+    });
+  }],
+  'Kozácky drep': [1, (t) => {
+    const [dx, y] = [mix(0, -31, t), mix(59, 88, t)];
+    const legs = (k) => {
+      const [hip, an] = [[X + k * 8, y + 50], [X + k * 38 - dx, 172]];
+      const kn = joint(hip, an, THIGH, SHIN, -k);
+      return limb(an, plus(an, k * 6, 5), 4.4, 3.6, BODY) + limb(kn, an, 6.4, 4, BODY) + limb(hip, kn, 9.5, 6.6, BODY) + limb(hip, mix(hip, kn, 0.45), 10, 8.8, SHORTS) + muscle(hip, kn, 0.66, 0, 8.5, 3.4);
+    };
+    return floor() + `<g transform="translate(${n(dx)} 0)">${front({ y, legs, hand: (k) => [X + k * 4, y + 14], bend: -1 })}</g>`;
+  }],
+  'Vnútorná rotácia ramena': [0.9, (t) => {
+    const ha = [X + mix(45, -2, t), 88 + 4 * Math.sin(t * Math.PI)];
+    return floor(183) + box(190, 20, 14, 162) + cable([190, 88], ha) + front({
+      y: 64, hand: (k) => (k > 0 ? ha : [X - 24, 109]), elbow: (k) => (k > 0 ? [X + 23, 87] : null),
+      armMuscles: ({ sh, el, k }) => (k > 0 ? muscle(sh, el, 0.1, 0, 7.5, 5) : ''),
+    }) + dot(ha, 4.6, BODY);
+  }],
+  'Zdvihy do Y': [1, (t) => box(X - 34, 22, 68, 164, 8) + front({
+    y: 68, hand: (k) => [X + k * mix(62, 42, t), mix(66, 30, t)],
+    muscles: both((k) => muscle([X + k * 5, 72], [X + k * 12, 92], 0.4, 0, 10, 4)), armMuscles: ({ sh, el }) => muscle(sh, el, 0.12, 0, 7, 4.6),
+  })],
+  'Klik plus': [1, (t) => {
+    const an = [190, 168];
+    const y = t < 0.65 ? mix(157, 137, t / 0.65) : mix(137, 130, (t - 0.65) / 0.35);
+    const sh = [190 - Math.sqrt(116 ** 2 - (168 - y) ** 2), y];
+    return floor() + side({ sh, hip: mix(sh, an, TORSO / 116), an, toe: [193, 177], ha: [76, 176], muscles: (b) => muscle(b.sh, b.hip, 0.38, 3, 10, 5), front: triceps });
+  }],
+  'Kraulové nohy v ľahu': [0, (t) => {
+    const kick = 0.5 - 0.5 * Math.cos(3 * Math.PI * t);
+    const hip = [116, 168];
+    const [near, far] = [from(hip, mix(-0.42, -0.1, kick), 69.9), from(hip, mix(-0.1, -0.42, kick), 69.9)];
+    return floor() + side({ hip, sh: [70, 166], an: near, toe: plus(near, 13, -5), ha: [115, 174], elbow: 1, far: { an: far, toe: plus(far, 13, -5) }, muscles: belly });
+  }],
+  'Plank s kraulovým záberom': [0.42, (t) => {
+    const [sh, an] = [[78, 134], [190, 168]];
+    const circle = mix(1.6, 6.4, t);
+    return floor() + side({ sh, hip: mix(sh, an, TORSO / 116), an, toe: [193, 177], ha: from(sh, circle, 45), far: { ha: [77, 176] }, muscles: (b) => muscle(b.sh, b.hip, 0.62, 4.5, 14, 4), front: (b) => muscle(b.sh, b.el, 0.12, 0, 7, 4.6) });
+  }],
+
+  'Výskok z drepu': [1, (t) => {
+    const air = Math.max(0, t - 0.5) * 2;
+    const hip = mix([82, 140], [110, 90], t);
+    const an = [108, 173 - 15 * air];
+    const sh = from(hip, mix(-0.95, -1.52, t), TORSO);
+    return floor() + side({ hip, sh, an, toe: mix([122, 178], [115, 170], air), ha: from(sh, mix(2.3, -1.4, t), 45), elbow: 1, nod: 0.08, muscles: (b) => quads(b) + glutes(b) + calves(b) });
+  }],
+  'Skok do diaľky': [0.45, (t) => {
+    const air = Math.sin(t * Math.PI);
+    const hip = plus(mix([44, 138], [154, 137], t), 0, -48 * air);
+    const an = plus(mix([54, 173], [168, 173], t), -14 * air, -36 * air);
+    const sh = from(hip, mix(-0.8, -1, t), TORSO);
+    return floor() + side({ hip, sh, an, ha: from(sh, mix(2.5, 0.35, t) - 0.9 * air, 45), elbow: 1, muscles: (b) => quads(b) + glutes(b) + calves(b) });
+  }],
+  'Vysoký ťah': [1, (t) => {
+    const hip = mix([94, 114], [111, 101], t);
+    const sh = from(hip, mix(-0.75, -1.52, t), TORSO);
+    const an = mix([110, 173], [112, 169], t);
+    const ha = mix([128, 127], [129, 68], t);
+    return floor() + side({ hip, sh, an, toe: [124, 178], ha, gear: plate(ha, 15), muscles: (b) => glutes(b) + hamstrings(b) + muscle(b.sh, b.hip, 0.15, 6, 9, 4) });
+  }],
+
+  'Expander kraul': [0.3, (t) => cordPull(t, 1 - t)],
+  'Expander motýľ': [0.65, (t) => cordPull(t)],
+  'Expander znak': [0.35, (t) => {
+    const body = lying(30);
+    const reach = (u) => armAt(body.sh, [[3.3, 3.2], [2.2, 2.95], [1, 1.3], [0.15, 0.1]], u);
+    const [near, far] = [reach(t), reach(1 - t)];
+    return floor() + box(6, 30, 8, 150) + flatBench(30) + cord([12, 112], far.ha) + side({ ...body, ...near, far, muscles: (b) => muscle(b.sh, b.hip, 0.4, 3, 13, 5) }) + cord([12, 112], near.ha) + dot(near.ha, 4.4, BODY);
+  }],
+  'Expander prsia': [0.6, (t) => {
+    const keys = [[4, 24], [36, 38], [28, 62], [6, 58]];
+    const elbows = [[17, 48], [38, 60], [42, 70], [30, 78]];
+    const hand = (k) => { const [x, y] = along(keys, t); return [X + k * x, y]; };
+    return box(X - 30, -10, 60, 7) + both((k) => cord([X, -4], hand(k))) + front({
+      y: 72, hand, elbow: (k) => { const [x, y] = along(elbows, t); return [X + k * x, y]; }, muscles: lats(72),
+    });
+  }],
+  'Expander záchyt': [0.95, (t) => cordPull(t * 0.33)],
+  'Expander dotiahnutie': [0.9, (t) => {
+    const { sh } = cordStance;
+    const el = from(sh, 2.75, ARM);
+    const arms = { el, ha: from(el, mix(1.1, 2.75, t), FOREARM) };
+    return cordFigure(arms, beside(arms), true);
+  }],
+  'Expander rozpažovanie': [1, (t) => {
+    const hand = (k) => [X + k * mix(16, 62, t), 66];
+    return floor(183) + front({
+      y: 64, hand, elbow: (k) => [X + k * mix(21, 41, t), mix(76, 67, t)], armMuscles: ({ sh, el }) => muscle(sh, el, 0.15, 0, 7.5, 4.8),
+    }) + cord(hand(-1), hand(1)) + both((k) => dot(hand(k), 4.6, BODY));
+  }],
 };
 
 // Pomocné kresby cvikov vyššie
+/** Bod na lomenej čiare cez zadané polohy, `t` 0 až 1. */
+function along(keys, t) {
+  const place = Math.max(0, Math.min(1, t)) * (keys.length - 1);
+  const i = Math.min(Math.floor(place), keys.length - 2);
+  return mix(keys[i], keys[i + 1], place - i);
+}
+/** Ruka zadaná uhlami ramena a predlaktia v jednotlivých fázach. */
+function armAt(sh, keys, t) {
+  const [upper, fore] = along(keys, t);
+  const el = from(sh, upper, ARM);
+  return { el, ha: from(el, fore, FOREARM) };
+}
+const cordStance = { hip: [84, 109], sh: from([84, 109], -0.42, TORSO), an: [94, 173] };
+
+/** Druhá ruka, ktorá ide súbežne; mierne posunutá, aby ju bolo vidieť. */
+function beside({ el, ha }) {
+  const shift = (p) => plus(p, 7, -4);
+  return { sh: shift(cordStance.sh), el: shift(el), ha: shift(ha) };
+}
+
+/** Predklon s expanderom upevneným vpredu; `near` a `far` sú ruky. */
+function cordFigure(near, far, onlyArms = false) {
+  const anchor = [222, 84];
+  return floor() + box(221, 20, 8, 160) + cord(anchor, far.ha) + side({
+    ...cordStance, ...near, far, nod: 0.15, muscles: (b) => (onlyArms ? '' : backMuscle(b)), front: triceps,
+  }) + cord(anchor, near.ha) + dot(near.ha, 4.4, BODY);
+}
+/** Záber s vysokým lakťom: natiahnutie, záchyt, pritiahnutie, dotiahnutie za bok. */
+function cordPull(near, far = null) {
+  const pull = (t) => armAt(cordStance.sh, [[-0.15, 0], [0.3, 1.4], [1.5, 1.75], [2.8, 2.7]], t);
+  return cordFigure(pull(near), far === null ? beside(pull(near)) : pull(far));
+}
 function lats(y) { return both((k) => muscle([X + k * 15, y + 4], [X + k * 7, y + 34], 0.45, 0, 14, 5.5)); }
 function backMuscle({ sh, hip }) { return muscle(sh, hip, 0.35, 4, 14, 5); }
 function calves({ kn, an }) { return muscle(kn, an, 0.3, 2.2, 8.5, 3.2); }
@@ -379,6 +522,25 @@ const VIEWS = {
   'Russian twist': '41 53 158 132',
   'Dead bug': '26 28 188 157',
   'Hody medicinbalom': '4 -12 241 200',
+  'Stláčanie vystretými rukami': '31 -4 231 192',
+  'Príťahy v ľahu na lavičke': '16 41 176 147',
+  'Príťah jednoručky': '44 40 178 148',
+  'Kozácky drep': '2 16 208 173',
+  'Vnútorná rotácia ramena': '39 10 217 181',
+  'Zdvihy do Y': '18 14 204 170',
+  'Klik plus': '33 45 173 144',
+  'Kraulové nohy v ľahu': '29 35 182 152',
+  'Plank s kraulovým záberom': '21 38 184 154',
+  'Výskok z drepu': '-8 -15 244 203',
+  'Skok do diaľky': '23 12 212 177',
+  'Vysoký ťah': '12 12 212 177',
+  'Expander kraul': '50 33 184 153',
+  'Expander motýľ': '50 33 184 153',
+  'Expander znak': '0 9 214 178',
+  'Expander prsia': '20 -14 200 167',
+  'Expander záchyt': '50 33 184 153',
+  'Expander dotiahnutie': '50 33 184 153',
+  'Expander rozpažovanie': '18 21 204 170',
 };
 
 export const figureView = (name) => VIEWS[name];
