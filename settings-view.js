@@ -32,6 +32,7 @@ export function showSettings({ nav, athlete, disconnect, sync }) {
     h('section', { class: 'card' }, h('h2', {}, tr('Účet')),
       h('p', {}, tr('Pripojený: {0}', athlete)),
       confirmButton(tr('Odpojiť účet a zmazať kľúč'), tr('Naozaj odpojiť?'), disconnect)),
+    aboutCard(),
     nav,
   );
 }
@@ -88,4 +89,16 @@ function backupCard() {
     h('p', { class: 'muted' }, tr('Preteky, rekordy, zóny a nastavenia v súbore. Tréningy sú v Intervals.icu a API kľúč v zálohe nie je.')),
     h('button', { onclick: share }, tr('Uložiť alebo poslať zálohu')),
     h('label', { class: 'button', for: 's-backup' }, tr('Obnoviť zo zálohy'), picker), status);
+}
+
+function aboutCard() {
+  // Čas nasadenia stránky z hlavičky Last-Modified, takže verziu netreba nikde prepisovať.
+  const version = new Date(document.lastModified).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
+  return h('section', { class: 'card' }, h('h2', {}, tr('O aplikácii')),
+    h('p', {}, tr('Plavko je plavecký denník nad tréningami z Intervals.icu.')),
+    h('p', { class: 'muted' }, tr('Verzia z {0}', version)),
+    h('h2', {}, tr('Tvoje údaje')),
+    h('p', {}, tr('Plavko nemá vlastný server, reklamy ani sledovanie. Tréningy a váha sú v Intervals.icu a appka si údaje vymieňa len s ním.')),
+    h('p', {}, tr('API kľúč zostáva v tomto zariadení. PDF aj záloha vznikajú priamo v ňom a odídu, len keď ich niekomu pošleš.')),
+    h('p', { class: 'muted' }, tr('Použité súčasti: jsPDF (MIT) a písmo Inter (OFL).')));
 }

@@ -121,6 +121,11 @@ export const EN = {
   'Uložiť alebo poslať zálohu': 'Save or send backup', 'Obnoviť zo zálohy': 'Restore from backup', 'Toto nie je záloha z Plavka.': 'This is not a Plavko backup.',
   'Záloha je obnovená. Rekordy v nej: {0}.': 'Backup restored. Records in it: {0}.',
   'Účet': 'Account', 'Pripojený: {0}': 'Connected: {0}', 'Odpojiť účet a zmazať kľúč': 'Disconnect and delete the key', 'Naozaj odpojiť?': 'Really disconnect?',
+  'O aplikácii': 'About', 'Verzia z {0}': 'Version from {0}', 'Tvoje údaje': 'Your data',
+  'Plavko je plavecký denník nad tréningami z Intervals.icu.': 'Plavko is a swimming log built on your Intervals.icu workouts.',
+  'Plavko nemá vlastný server, reklamy ani sledovanie. Tréningy a váha sú v Intervals.icu a appka si údaje vymieňa len s ním.': 'Plavko has no server of its own, no ads and no tracking. Workouts and weight are stored in Intervals.icu, the only service the app exchanges data with.',
+  'API kľúč zostáva v tomto zariadení. PDF aj záloha vznikajú priamo v ňom a odídu, len keď ich niekomu pošleš.': 'The API key stays on this device. PDFs and backups are created on it and leave only when you send them to someone.',
+  'Použité súčasti: jsPDF (MIT) a písmo Inter (OFL).': 'Components used: jsPDF (MIT) and the Inter font (OFL).',
   'Teraz sa berie maximálny tep z Intervals.icu.': 'The max heart rate currently comes from Intervals.icu.',
   'Používaš vlastné zóny.': 'You are using custom zones.', 'Použiť zóny podľa Intervals.icu': 'Use zones from Intervals.icu', 'Uložené.': 'Saved.',
   // Chyby
