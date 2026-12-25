@@ -106,6 +106,9 @@ export const EN = {
   'Kalendár pretekov': 'Race calendar', 'Zatiaľ nemáš naplánované žiadne preteky.': 'You have no races planned yet.', '+ Pridať preteky': '+ Add race', 'Minulé preteky ({0})': 'Past races ({0})',
   'prebieha': 'in progress', 'skončené': 'finished', 'zajtra': 'tomorrow', 'dnes': 'today', 'Dôležitosť': 'Importance', 'Názov': 'Name', 
   'Miesto alebo poznámka': 'Place or note', 'Zmazať preteky': 'Delete race', 'Upraviť preteky': 'Edit race', 'Nové preteky': 'New race',
+  'Kedy začať ladiť formu': 'When to start tapering', 'Neladiť': 'No taper', '1 týždeň': '1 week', '2 týždne': '2 weeks', '3 týždne': '3 weeks',
+  'Začni ladiť formu {0} ({1})': 'Start tapering {0} ({1})', 'Ladíš formu: {0}. deň z {1}': 'Tapering: day {0} of {1}',
+  'Koľko pred pretekmi. Je to len návrh: výskumy, hlavne s bežcami a cyklistami, odporúčajú asi 2 týždne. Prednosť má to, čo povie tréner.': 'How long before the race. This is only a suggestion: studies, mostly of runners and cyclists, point to about 2 weeks. Your coach’s advice comes first.',
   // Nastavenia
   'Vzhľad': 'Appearance', 'Tmavý': 'Dark', 'Svetlý': 'Light', 'Veľkosť písma': 'Text size', 'Normálne': 'Normal', 'Väčšie': 'Larger', 'Najväčšie': 'Largest',
   'Predvolený bazén': 'Default pool', 'Použije sa, keď bazén nenapíšeš do popisu (napríklad „p25“).': 'Used when the description does not name the pool (for example “p25”).',

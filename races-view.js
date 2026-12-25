@@ -3,7 +3,7 @@ import { dateRange } from './date-range.js';
 import { DISCIPLINES, disciplineName } from './disciplines.js';
 import { tr } from './i18n.js';
 import { MAX_DAYS, removeRace, saveRace } from './races-store.js';
-import { PRIORITIES, countdown, mainRace, programOf, raceDates, upcoming } from './races.js';
+import { PRIORITIES, TAPERS, countdown, mainRace, programOf, raceDates, taperDays, taperStatus, upcoming } from './races.js';
 import { confirmButton, h, tabs } from './ui.js';
 
 /** Kalendár pretekov nad rekordmi. `load()` vráti preteky uložené v zariadení. */
@@ -34,14 +34,32 @@ function overview(races, edit) {
     h('span', { class: 'what' }, h('b', {}, race.name), h('small', {}, `${raceDates(race)} · ${PRIORITIES[race.priority]}`), programList(race)),
     h('span', { class: 'amount' }, countdown(race))));
   return [
-    main && h('section', { class: 'card countdown' },
-      h('p', {}, main.priority === 'A' ? tr('Vrcholová súťaž') : tr('Najbližšie preteky')),
-      h('strong', {}, countdown(main)), h('b', {}, main.name), h('p', {}, raceDates(main))),
+    main && countdownCard(main),
     h('section', { class: 'card' }, h('h2', {}, tr('Kalendár pretekov')),
       next.length ? h('ul', {}, next.map(row)) : h('p', { class: 'muted' }, tr('Zatiaľ nemáš naplánované žiadne preteky.')),
       h('button', { onclick: () => edit(null) }, tr('+ Pridať preteky')),
       past.length > 0 && h('details', {}, h('summary', {}, tr('Minulé preteky ({0})', past.length)), h('ul', {}, past.map(row)))),
   ].filter(Boolean);
+}
+
+/** Odpočet do pretekov a do začiatku ladenia formy; začiatok sa dá zmeniť priamo tu. */
+function countdownCard(race) {
+  const taper = h('p', { class: 'taper', role: 'status' });
+  const choice = h('div');
+  const draw = () => {
+    taper.textContent = taperStatus(race);
+    choice.replaceChildren(tabs(tr('Kedy začať ladiť formu'), TAPERS, String(taperDays(race)), (value) => {
+      race.taper = Number(value);
+      saveRace(race);
+      draw();
+    }));
+  };
+  draw();
+  return h('section', { class: 'card countdown' },
+    h('p', {}, race.priority === 'A' ? tr('Vrcholová súťaž') : tr('Najbližšie preteky')),
+    h('strong', {}, countdown(race)), h('b', {}, race.name), h('p', {}, raceDates(race)), taper,
+    race.day > dayKey(new Date()) && h('details', {}, h('summary', {}, tr('Kedy začať ladiť formu')), choice,
+      h('p', { class: 'muted' }, tr('Koľko pred pretekmi. Je to len návrh: výskumy, hlavne s bežcami a cyklistami, odporúčajú asi 2 týždne. Prednosť má to, čo povie tréner.'))));
 }
 
 function raceForm(race, onclose) {

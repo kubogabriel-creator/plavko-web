@@ -151,6 +151,10 @@ h2 > .muted { margin-left: auto; }
 .race-row { border-left-color: var(--orange); }
 .countdown { justify-items: center; text-align: center; border: 1px solid var(--orange); gap: 4px; }
 .countdown strong { font-size: calc(34px * var(--text)); line-height: 1.2; color: var(--orange); }
+.countdown details { width: 100%; }
+.countdown details > * + * { margin-top: 10px; }
+.taper { font-weight: 600; }
+.taper:empty { display: none; }
 .race { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; }
 h3 { margin: 6px 0 0; font-size: calc(14px * var(--text)); font-weight: 600; color: var(--muted); }
 h3::first-letter { text-transform: uppercase; }

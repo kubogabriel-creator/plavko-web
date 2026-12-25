@@ -46,5 +46,21 @@ export function countdown(race, today = dayKey(new Date())) {
   return `in ${days} days`;
 }
 
+/** Koľko dní pred pretekmi začať ladiť formu; 0 znamená neladiť. */
+export const TAPERS = { 0: tr('Neladiť'), 7: tr('1 týždeň'), 14: tr('2 týždne'), 21: tr('3 týždne') };
+
+/** Bez vlastnej voľby 2 týždne pred vrcholovou súťažou: https://pubmed.ncbi.nlm.nih.gov/17762369/ */
+export const taperDays = ({ taper, priority }) => (Object.hasOwn(TAPERS, taper) ? taper : priority === 'A' ? 14 : 0);
+
+/** „Začni ladiť formu o 12 dní (12. 3. 2027)“, počas ladenia jeho deň, inak prázdny text. */
+export function taperStatus(race, today = dayKey(new Date())) {
+  const days = taperDays(race);
+  if (!days || today >= race.day) return '';
+  const start = addDays(fromKey(race.day), -days);
+  const day = dayKey(start);
+  if (today > day) return tr('Ladíš formu: {0}. deň z {1}', daysBetween(start, fromKey(today)) + 1, days);
+  return tr('Začni ladiť formu {0} ({1})', countdown({ day, endDay: day }, today), longDate(start));
+}
+
 export const raceDates = ({ day, endDay }) => (day === endDay ? longDate(fromKey(day))
   : `${shortDate(fromKey(day))} – ${longDate(fromKey(endDay))}`);
