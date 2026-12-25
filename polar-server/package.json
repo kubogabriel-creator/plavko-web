@@ -1,0 +1,13 @@
+{
+  "name": "plavko-polar",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.0.0" },
+  "cloudflare": {
+    "bindings": {
+      "POLAR_CLIENT_ID": { "description": "Client ID z [admin.polaraccesslink.com](https://admin.polaraccesslink.com)" },
+      "POLAR_CLIENT_SECRET": { "description": "Client secret z rovnakej stránky. Nikomu ho neposielaj." }
+    }
+  }
+}

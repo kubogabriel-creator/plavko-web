@@ -1,16 +1,17 @@
+import { connectHelp } from './connect-view.js';
 import { dayKey } from './dates.js';
 import { zoneSettings } from './heart.js';
 import { LANGUAGES, LOCALE, language, setLanguage, tr } from './i18n.js';
-import { PDF_PARTS, TEXT_SIZES, THEMES, applyLook, changeSettings, createBackup, getSettings, restoreBackup } from './settings.js';
+import { PDF_PARTS, TEXT_SIZES, THEMES, applyLook, changeSettings, createBackup, getSettings, polarBackup, restoreBackup } from './settings.js';
 import { confirmButton, h, run, shareFile, show, tabs } from './ui.js';
 
-export function showSettings({ nav, athlete, disconnect, sync }) {
+export function showSettings({ nav, client, athlete, disconnect, sync }) {
   const settings = getSettings();
   const change = (changes) => {
     const { scrollY } = window;
     changeSettings(changes);
     applyLook();
-    showSettings({ nav, athlete, disconnect, sync });
+    showSettings({ nav, client, athlete, disconnect, sync });
     scrollTo(0, scrollY);
   };
   show(
@@ -26,13 +27,15 @@ export function showSettings({ nav, athlete, disconnect, sync }) {
       tabs(tr('Predvolený bazén'), { 25: '25 m', 50: '50 m' }, String(settings.pool), (pool) => change({ pool: Number(pool) })),
       h('p', { class: 'muted' }, tr('Použije sa, keď bazén nenapíšeš do popisu (napríklad „p25“).'))),
     pdfCard(settings, athlete),
-    zoneSettings(),
-    syncCard(sync),
-    backupCard(),
+    zoneSettings(client.polar),
+    !client.polar && syncCard(sync),
+    backupCard(client),
     h('section', { class: 'card' }, h('h2', {}, tr('Účet')),
-      h('p', {}, tr('Pripojený: {0}', athlete)),
-      confirmButton(tr('Odpojiť účet a zmazať kľúč'), tr('Naozaj odpojiť?'), disconnect)),
-    aboutCard(),
+      h('p', {}, client.polar ? tr('Pripojený cez Polar: {0}', athlete || 'Polar') : tr('Pripojený: {0}', athlete)),
+      client.polar && h('p', { class: 'muted' }, tr('Po odpojení ostanú tréningy uložené v tomto zariadení a po prihlásení tým istým účtom sa znova ukážu.')),
+      confirmButton(client.polar ? tr('Odpojiť Polar') : tr('Odpojiť účet a zmazať kľúč'), tr('Naozaj odpojiť?'), disconnect)),
+    connectHelp(),
+    aboutCard(client.polar),
     nav,
   );
 }
@@ -71,12 +74,16 @@ function syncCard(sync) {
     when, h('button', { onclick: ({ target }) => run(target, status, async () => { await sync.now(); draw(); }) }, tr('Preniesť teraz')), status);
 }
 
-function backupCard() {
+function backupCard(client) {
   const status = h('p', { role: 'status' });
   const picker = h('input', { type: 'file', id: 's-backup', accept: '.txt,.json,text/plain,application/json' });
   picker.addEventListener('change', async () => {
     try {
-      const count = restoreBackup(await picker.files[0].text());
+      const text = await picker.files[0].text();
+      const trainings = polarBackup(text);
+      if (trainings && !client.polar) throw new Error(tr('V zálohe sú tréningy z Polaru. Najprv odpoj Intervals.icu a prihlás sa cez Polar.'));
+      const count = restoreBackup(text);
+      if (trainings) await client.restore(trainings);
       sessionStorage.setItem('plavko.restored', String(count));
       location.reload(); // jazyk a vzhľad sa nastavujú pri štarte
     } catch (error) {
@@ -84,21 +91,26 @@ function backupCard() {
       picker.value = '';
     }
   });
-  const share = () => shareFile(new File([createBackup()], `Plavko-zaloha-${dayKey(new Date())}.txt`, { type: 'text/plain' }));
+  const share = async () => shareFile(new File([createBackup(client.polar ? await client.backup() : undefined)], `Plavko-zaloha-${dayKey(new Date())}.txt`, { type: 'text/plain' }));
   return h('section', { class: 'card' }, h('h2', {}, tr('Záloha')),
-    h('p', { class: 'muted' }, tr('Preteky, rekordy, zóny a nastavenia v súbore. Tréningy sú v Intervals.icu a API kľúč v zálohe nie je.')),
-    h('button', { onclick: share }, tr('Uložiť alebo poslať zálohu')),
+    h('p', { class: 'muted' }, client.polar
+      ? tr('Tréningy, tep, váha, preteky, rekordy, zóny a nastavenia v súbore. Tréningy sú len v tomto zariadení, preto zálohu rob pravidelne.')
+      : tr('Preteky, rekordy, zóny a nastavenia v súbore. Tréningy sú v Intervals.icu a API kľúč v zálohe nie je.')),
+    h('button', { onclick: ({ target }) => run(target, status, share) }, tr('Uložiť alebo poslať zálohu')),
     h('label', { class: 'button', for: 's-backup' }, tr('Obnoviť zo zálohy'), picker), status);
 }
 
-function aboutCard() {
+function aboutCard(polar) {
   // Čas nasadenia stránky z hlavičky Last-Modified, takže verziu netreba nikde prepisovať.
   const version = new Date(document.lastModified).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
   return h('section', { class: 'card' }, h('h2', {}, tr('O aplikácii')),
-    h('p', {}, tr('Plavko je plavecký denník nad tréningami z Intervals.icu.')),
+    h('p', {}, polar ? tr('Plavko je plavecký denník nad tréningami z Polaru.') : tr('Plavko je plavecký denník nad tréningami z Intervals.icu.')),
     h('p', { class: 'muted' }, tr('Verzia z {0}', version)),
     h('h2', {}, tr('Tvoje údaje')),
-    h('p', {}, tr('Plavko nemá vlastný server, reklamy ani sledovanie. Tréningy a váha sú v Intervals.icu a appka si údaje vymieňa len s ním.')),
-    h('p', {}, tr('API kľúč zostáva v tomto zariadení. PDF aj záloha vznikajú priamo v ňom a odídu, len keď ich niekomu pošleš.')),
+    h('p', {}, polar
+      ? tr('Plavko nemá reklamy ani sledovanie. Tréningy a váha sú len v tomto zariadení. S Polarom sa appka spája cez malý server, ktorý údaje len posúva a nič neukladá.')
+      : tr('Plavko nemá vlastný server, reklamy ani sledovanie. Tréningy a váha sú v Intervals.icu a appka si údaje vymieňa len s ním.')),
+    h('p', {}, polar ? tr('Prístup k Polaru zostáva v tomto zariadení. PDF aj záloha vznikajú priamo v ňom a odídu, len keď ich niekomu pošleš.')
+      : tr('API kľúč zostáva v tomto zariadení. PDF aj záloha vznikajú priamo v ňom a odídu, len keď ich niekomu pošleš.')),
     h('p', { class: 'muted' }, tr('Použité súčasti: jsPDF (MIT) a písmo Inter (OFL).')));
 }

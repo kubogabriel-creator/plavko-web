@@ -86,7 +86,7 @@ export function showEditor({ client, draft, training = null, sameDay = async () 
     body = [!training && h('label', { for: 'f-cardio' }, tr('Druh'), type), minutes, textArea(draft, remember, tr('Poznámka'))];
   }
 
-  const submit = h('button', { class: 'primary' }, tr('Uložiť do Intervals.icu'));
+  const submit = h('button', { class: 'primary' }, client.polar ? tr('Uložiť') : tr('Uložiť do Intervals.icu'));
   const form = h('form', { class: 'form' }, when, body, status, submit);
   form.addEventListener('submit', (event) => {
     event.preventDefault();

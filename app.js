@@ -1,3 +1,4 @@
+import { showCode, showConnectView } from './connect-view.js';
 import { addDays, dayKey, fromKey, kilograms, km, shortDate, startOfWeek, weekday } from './dates.js';
 import { disciplineName } from './disciplines.js';
 import { clearDraft, copyForm, draftOf, getDraft, newDraft, showEditor } from './editor.js';
@@ -7,6 +8,8 @@ import { heartCards } from './heart.js';
 import { LOCALE, language, tr } from './i18n.js';
 import { IntervalsClient } from './intervals.js';
 import { describeSet, formatDuration } from './parser.js';
+import { POLAR, PolarClient, connectPolar, savedPolar, takeReturn } from './polar.js';
+import { openStore } from './polar-store.js';
 import { raceCalendar } from './races-view.js';
 import { getRaces, importRaces, racesImported } from './races-store.js';
 import { countdown, mainRace, programOf, raceToRefresh, racesBetween } from './races.js';
@@ -14,6 +17,7 @@ import { getRecords, recordsLoadedOn, showRecords } from './records-view.js';
 import { applyLook } from './settings.js';
 import { showSettings } from './settings-view.js';
 import { showStats } from './stats-view.js';
+import { save } from './storage.js';
 import { createSync } from './sync.js';
 import { back, confirmButton, h, root, run, show, tabBar, tabs } from './ui.js';
 import { wheel } from './wheel.js';
@@ -33,7 +37,7 @@ let weights = null; // váha po dňoch, null = nenačítaná
 let weightDay = null; // deň s otvoreným zápisom váhy
 let weightDraft = 0; // váha na kolieskach v stovkách gramov
 let races = [];
-const sync = createSync({ getClient: () => client, onreceived: refresh });
+const sync = createSync({ getClient: () => (client?.polar ? null : client), onreceived: refresh });
 let request = 0; // odpoveď staršieho načítania sa zahodí
 
 // MARK: Obrazovky
@@ -55,10 +59,10 @@ const openStats = () => {
     onerror: (error) => error.invalidKey && (showConnect(error.message), true),
   });
 };
-const athleteName = () => localStorage.getItem(NAME) ?? '';
+const athleteName = () => (client?.polar ? savedPolar()?.name : localStorage.getItem(NAME)) ?? '';
 const openSettings = () => {
   leaveWeek();
-  showSettings({ nav: nav('Nastavenia'), athlete: athleteName(), disconnect, sync });
+  showSettings({ nav: nav('Nastavenia'), client, athlete: athleteName(), disconnect, sync });
 };
 const leaveWeek = () => { request++; };
 
@@ -78,6 +82,7 @@ async function history(wanted) {
 
 /** Preteky zo zariadenia. Prvýkrát prevezme aj tie, čo staršia verzia uložila do Intervals.icu. */
 async function loadRaces() {
+  if (client.polar) return getRaces();
   // Preteky zmazané na druhom zariadení sa nesmú prevziať znova.
   if (!racesImported()) await sync.quietly();
   const today = new Date();
@@ -118,52 +123,44 @@ function refresh() {
 
 // MARK: Pripojenie
 
-function showConnect(message = '') {
-  const input = h('input', {
-    id: 'key', type: 'password', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', required: true,
-  });
-  const button = h('button', { class: 'primary' }, tr('Pripojiť účet'));
-  const status = h('p', { class: 'warn', role: 'alert' }, message);
-  const connect = async (event) => {
-    event.preventDefault();
-    const key = input.value.trim();
-    if (!key) return;
-    button.disabled = true;
-    button.textContent = tr('Overujem…');
-    status.textContent = '';
-    try {
-      if (!/^[\x21-\x7e]+$/.test(key)) throw new Error(tr('Kľúč obsahuje nepovolené znaky. Skopíruj ho znova.'));
+function showConnect(message = '', open = localStorage.getItem(KEY) ? 'intervals' : '') {
+  showConnectView({
+    message, open, onpolar: usePolar,
+    onintervals: async (key) => {
       const candidate = new IntervalsClient(key);
       const athlete = await candidate.athlete();
+      localStorage.removeItem(POLAR);
       localStorage.setItem(KEY, key);
       localStorage.setItem(NAME, athlete.name || athlete.id);
       client = candidate;
       sync.quietly();
       showWeek();
-    } catch (error) {
-      status.textContent = error.message;
-      button.disabled = false;
-      button.textContent = tr('Pripojiť účet');
-    }
-  };
-  show(
-    h('h1', {}, 'Plavko'),
-    !navigator.standalone && /iPhone|iPad/.test(navigator.userAgent) && h('section', { class: 'card' },
-      h('h2', {}, tr('Najprv na plochu')),
-      h('p', {}, tr('V Safari ťukni na Zdieľať a Pridať na plochu. Kľúč vlož až v appke otvorenej z plochy.'))),
-    h('form', { class: 'card', onsubmit: connect },
-      h('h2', {}, tr('Pripojiť Intervals.icu')),
-      h('ol', {},
-        h('li', {}, tr('Otvor '), h('a', { href: 'https://intervals.icu/settings', target: '_blank', rel: 'noopener' },
-          tr('nastavenia Intervals.icu')), '.'),
-        h('li', {}, tr('Úplne dole v Developer Settings vytvor API Key a skopíruj ho.')),
-        h('li', {}, tr('Vlož ho sem.'))),
-      h('label', { for: 'key' }, tr('API kľúč')), input, button, status,
-      h('p', { class: 'muted' }, tr('Kľúč zostane uložený len v tomto telefóne a posiela sa iba na intervals.icu. Plavko z účtu číta tréningy a zapisuje len to, čo v ňom sám uložíš.'))),
-  );
+    },
+  });
+}
+
+function usePolar(account) {
+  save(POLAR, account);
+  client = new PolarClient(account, openStore(account.user));
+  navigator.storage?.persist?.().catch(() => {}); // tréningy sú len tu, prehliadač ich nemá mazať
+  showWeek();
+}
+
+/** Dokončí prihlásenie po návrate z Polaru. */
+async function finishPolar({ code, mine }) {
+  if (!code) return showConnect(tr('Prihlásenie cez Polar sa nedokončilo.'), 'polar');
+  if (!mine) return showCode(code, () => showConnect());
+  show(h('h1', {}, 'Plavko'), h('p', { role: 'status' }, tr('Pripájam Polar…')));
+  try {
+    usePolar(await connectPolar(code));
+  } catch (error) {
+    showConnect(error.message, 'polar');
+  }
 }
 
 function disconnect() {
+  if (client?.polar) client.revoke().catch(() => {}); // bez internetu sa prístup dá zrušiť v účte Polar
+  localStorage.removeItem(POLAR);
   localStorage.removeItem(KEY);
   localStorage.removeItem(NAME);
   client = null;
@@ -192,7 +189,7 @@ async function loadWeek() {
     ]);
     if (current !== request) return;
     [trainings, weights, races] = loaded;
-    renderWeek();
+    renderWeek({ error: client.notice });
   } catch (error) {
     if (current !== request) return;
     if (error.invalidKey) return showConnect(error.message);
@@ -308,7 +305,7 @@ async function resumeDraft(draft) {
   if (!draft.id) return openEditor(draft, null);
   try {
     const training = (await client.trainings(draft.day, draft.day)).find((item) => item.id === draft.id);
-    if (!training) throw new Error(tr('Rozpísaný tréning už v Intervals.icu nie je.'));
+    if (!training) throw new Error(tr('Rozpísaný tréning už neexistuje.'));
     openEditor(draft, training);
   } catch (error) {
     renderWeek({ error: error.message });
@@ -367,7 +364,7 @@ function showTraining(training) {
     training.own && confirmButton(tr('Zmazať tréning'), tr('Naozaj zmazať?'), (button) =>
       run(button, status, async () => { await client.remove(training); changed(training.day); })),
     activity && h('details', { class: 'card' }, h('summary', {}, tr('Zmeniť druh tréningu')), kindTabs(training)),
-    watch, status,
+    watch, status, client.polar && activity && !training.own && h('p', { class: 'muted' }, tr('Zdroj údajov: Polar')),
     training.text && h('details', { class: 'card' }, h('summary', {}, tr('Pôvodný popis')), h('pre', {}, training.text)),
   );
   scrollTo(0, 0);
@@ -462,6 +459,8 @@ function intervalList(intervals) {
 
 // Po návrate do appky z pozadia načíta nové tréningy, ak je otvorený týždeň.
 document.addEventListener('visibilitychange', () => {
+  // Prihlásenie do Polaru sa mohlo dokončiť v inom okne appky.
+  if (!client && !document.hidden && savedPolar()) return usePolar(savedPolar());
   if (!client) return;
   if (document.hidden) return sync.flush();
   sync.quietly();
@@ -480,5 +479,8 @@ if (saved) {
   if (restored === null) showWeek();
   else openRecords(tr('Záloha je obnovená. Rekordy v nej: {0}.', restored));
 } else {
-  showConnect();
+  const returned = takeReturn();
+  if (returned) finishPolar(returned);
+  else if (savedPolar()) usePolar(savedPolar());
+  else showConnect();
 }

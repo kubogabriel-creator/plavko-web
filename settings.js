@@ -36,11 +36,16 @@ export function applyLook() {
   document.querySelector('meta[name=theme-color]').content = theme === 'light' ? '#f2f4f7' : '#000000';
 }
 
-/** Text zálohy. API kľúč v nej zámerne nie je. */
-export const createBackup = () => JSON.stringify({
+/** Text zálohy. API kľúč v nej zámerne nie je. `polar` sú tréningy z Polaru, ktoré sú len v zariadení. */
+export const createBackup = (polar) => JSON.stringify({
   plavko: 1, records: load(RECORDS, []), races: getRaces(), zones: load(ZONES, null), swimrankings: load(PROFILE, ''),
-  language: load(LANGUAGE, 'sk'), settings: getSettings(),
+  language: load(LANGUAGE, 'sk'), settings: getSettings(), polar,
 }, null, 1);
+
+/** Tréningy z Polaru v zálohe, alebo null. */
+export function polarBackup(text) {
+  try { return JSON.parse(text).polar ?? null; } catch { return null; }
+}
 
 /** Obnoví zálohu a vráti počet rekordov v nej. Uložené rýchlejšie rekordy ostanú. */
 export function restoreBackup(text) {

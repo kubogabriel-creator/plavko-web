@@ -70,7 +70,7 @@ function volumeCard({ bars, summary, lastYear, running }) {
     h('p', { class: 'muted' }, lastYear.meters
       ? tr(running ? 'Vlani k rovnakému dňu: {0} km ({1} %). Sivé stĺpce sú minulý rok.'
         : 'Vlani v rovnakom období: {0} km ({1} %). Sivé stĺpce sú minulý rok.', km(lastYear.meters), `${change > 0 ? '+' : ''}${change}`)
-      : tr('Z rovnakého obdobia vlani nie sú v Intervals.icu žiadne plávania.')));
+      : tr('Z rovnakého obdobia vlani tu nie sú žiadne plávania.')));
 }
 
 function shareCard(title, values, names, { meters, parsedMeters }) {

@@ -139,16 +139,16 @@ function zoneCard(points, max, lows, redraw) {
 }
 
 /** Karta v nastaveniach: vlastné zóny alebo návrat k Intervals.icu. */
-export function zoneSettings() {
+export function zoneSettings(polar = false) {
   const card = h('section', { class: 'card' });
   const status = h('p', { role: 'status' });
   const draw = () => {
     const custom = load(KEY, null);
     card.replaceChildren(h('h2', {}, tr('Tepové zóny')),
       h('p', { class: 'muted' }, custom ? tr('Používaš vlastné zóny.')
-        : tr('Teraz sa berie maximálny tep z Intervals.icu.')),
+        : polar ? tr('Teraz sa berie maximálny tep z Polaru.') : tr('Teraz sa berie maximálny tep z Intervals.icu.')),
       zoneForm(custom?.max, custom?.lows, () => { draw(); status.textContent = tr('Uložené.'); }), status,
-      ...(custom ? [h('button', { onclick: () => { forget(KEY); status.textContent = ''; draw(); } }, tr('Použiť zóny podľa Intervals.icu'))] : []));
+      ...(custom ? [h('button', { onclick: () => { forget(KEY); status.textContent = ''; draw(); } }, polar ? tr('Použiť zóny podľa Polaru') : tr('Použiť zóny podľa Intervals.icu'))] : []));
   };
   draw();
   return card;
