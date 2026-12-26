@@ -51,6 +51,7 @@ export async function buildPdf({ range, result, races, records, name, parts }) {
   };
 
   doc.setProperties({ title: `Plavko – ${range.title}` });
+  doc.setLanguage(LOCALE);
   style(10, BLUE, 'bold'); text('PLAVKO');
   style(20, INK, 'bold'); text(TITLES[range.type]);
   style(12, GRAY); text([name, range.title].filter(Boolean).join(' · '));

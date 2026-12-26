@@ -1,5 +1,6 @@
 // Výber, odkiaľ Plavko berie tréningy, a postup pripojenia ku každej možnosti.
 import { tr } from './i18n.js';
+import { legalLink } from './legal-view.js';
 import { POLAR_SERVER } from './polar-config.js';
 import { connectPolar, startLogin } from './polar.js';
 import { h, run, show } from './ui.js';
@@ -50,6 +51,7 @@ export function showConnectView({ message = '', open = '', onintervals, onpolar 
       h('div', { class: 'form' }, intervalsSteps(), keyForm(onintervals))),
     h('details', { class: 'card', open: open === 'polar' }, h('summary', {}, h('b', {}, 'Polar')),
       h('div', { class: 'form' }, polarSteps(), POLAR_SERVER ? polarLogin(onpolar) : null)),
+    legalLink(),
   );
 }
 
@@ -72,19 +74,32 @@ function keyForm(onintervals) {
   };
   return h('form', { class: 'form', onsubmit: connect },
     h('label', { for: 'key' }, tr('API kľúč'), input), button, status,
-    h('p', { class: 'muted' }, tr('Kľúč zostane uložený len v tomto telefóne a posiela sa iba na intervals.icu. Plavko z účtu číta tréningy a zapisuje len to, čo v ňom sám uložíš.')));
+    h('p', { class: 'muted' }, tr('Kľúč zostane uložený len v tomto telefóne a posiela sa iba na intervals.icu. Plavko z účtu číta tréningy a zapisuje len to, čo v ňom sám uložíš.')), h('p', { class: 'muted' }, tr('Číta aj tep a váhu. K autorovi appky sa nedostanú.')));
 }
 
 function polarLogin(onpolar) {
   const code = h('input', { id: 'polar-code', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', required: true });
   const button = h('button', {}, tr('Pripojiť kódom'));
   const status = h('p', { class: 'warn', role: 'alert' });
+  // Tep z Polaru ide cez server Plavka, preto treba výslovný súhlas (GDPR, údaje o zdraví).
+  const consent = h('input', { id: 'polar-consent', type: 'checkbox', 'aria-describedby': 'polar-consent-error' });
+  const missing = h('p', { class: 'warn', role: 'alert', id: 'polar-consent-error' });
+  consent.addEventListener('change', () => { missing.textContent = ''; });
+  const agreed = () => {
+    if (consent.checked) return true;
+    missing.textContent = tr('Bez súhlasu sa cez Polar nedá prihlásiť. Zaškrtni ho, ak súhlasíš.');
+    consent.focus();
+    return false;
+  };
   const connect = (event) => {
     event.preventDefault();
-    run(button, status, async () => onpolar(await connectPolar(code.value.trim())));
+    if (agreed()) run(button, status, async () => onpolar(await connectPolar(code.value.trim())));
   };
   return [
-    h('button', { class: 'primary', onclick: startLogin }, tr('Prihlásiť sa cez Polar')),
+    h('label', { class: 'check', for: 'polar-consent' }, consent,
+      h('span', {}, tr('Súhlasím, aby Plavko cez svoj server načítalo z Polaru moje tréningy a tep. Súhlas zruším odpojením účtu. Ak mám menej ako 16 rokov, súhlasí aj môj rodič.'))),
+    missing,
+    h('button', { class: 'primary', onclick: () => agreed() && startLogin() }, tr('Prihlásiť sa cez Polar')),
     h('details', {}, h('summary', {}, tr('Mám kód zo Safari')),
       h('form', { class: 'form', onsubmit: connect }, h('label', { for: 'polar-code' }, tr('Kód z Polaru'), code), button, status)),
     h('p', { class: 'muted' }, tr('Prihlásenie ide cez malý server Plavka, ktorý nič neukladá. Prístup k účtu ostáva len v tomto zariadení.')),

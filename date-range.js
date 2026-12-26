@@ -1,6 +1,6 @@
 import { addDays, dayKey, daysBetween, fromKey, monthTitle, startOfWeek, weekday } from './dates.js';
-import { tr } from './i18n.js';
-import { h } from './ui.js';
+import { LOCALE, tr } from './i18n.js';
+import { h, keepFocus } from './ui.js';
 
 /**
  * Jeden kalendár pre začiatok aj koniec: prvé ťuknutie vyberie prvý deň, druhé posledný.
@@ -27,7 +27,7 @@ export function dateRange({ day, endDay, maxDays, onchange }) {
     const next = new Date(month.getFullYear(), month.getMonth() + 1, 1);
     const count = Math.ceil(daysBetween(first, next) / 7) * 7;
     const today = dayKey(new Date());
-    box.replaceChildren(
+    keepFocus(box, () => box.replaceChildren(
       h('div', { class: 'week' },
         h('button', { type: 'button', 'aria-label': tr('Predchádzajúci mesiac'), onclick: () => move(-1) }, '‹'),
         h('strong', { role: 'status' }, monthTitle(month)),
@@ -42,11 +42,11 @@ export function dateRange({ day, endDay, maxDays, onchange }) {
           const edge = key === from || key === to;
           return h('button', {
             type: 'button', class: [inside && 'inside', edge && 'edge', key === today && 'today'].filter(Boolean).join(' '),
-            'aria-pressed': String(Boolean(inside)), 'aria-label': date.toLocaleDateString(), onclick: () => pick(key),
+            'aria-pressed': String(Boolean(inside)), 'aria-label': date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }), onclick: () => pick(key),
           }, String(date.getDate()));
         })),
       h('p', { class: 'muted' }, choosingEnd ? tr('Teraz ťukni na posledný deň. Jednodňové preteky nechaj tak.')
-        : tr('Ťukni na prvý deň a potom na posledný.')));
+        : tr('Ťukni na prvý deň a potom na posledný.'))));
   };
   draw();
   return box;

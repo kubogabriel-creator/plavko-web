@@ -90,7 +90,7 @@ export const EN = {
   'Vráť sa sem a ťukni na Vložiť skopírované.': 'Come back here and tap Paste copied text.', 'Vložiť skopírované': 'Paste copied text', 'Alebo vlož text sem': 'Or paste the text here',
   'Schránku sa nepodarilo prečítať. Vlož text do poľa nižšie.': 'The clipboard could not be read. Paste the text into the field below.', 'Po pretekoch {0} si obnov rekordy': 'Refresh your records after {0}',
   'Osobné rekordy': 'Personal records', 'Bazén': 'Pool', 'Preteky': 'Races', 'Medzičasy z dlhších tratí': 'Splits from longer races', 'Zatiaľ tu nie sú žiadne rekordy.': 'No records here yet.',
-  'Zmazať?': 'Delete?', 'svoj profil na swimrankings.net': 'your profile on swimrankings.net', 'Sem vlož skopírovaný text': 'Paste the copied text here',
+  'Zmazať': 'Delete', 'Naozaj?': 'Sure?', 'svoj profil na swimrankings.net': 'your profile on swimrankings.net', 'Sem vlož skopírovaný text': 'Paste the copied text here',
   'V texte som nenašiel žiadny rekord. Skopíruj celú stránku profilu.': 'No records found in the text. Copy the whole profile page.', 
   'Číslo profilu': 'Profile number', 'napr. 1234567': 'e.g. 1234567', 
   'Vzdialenosť (m)': 'Distance (m)', 'Štýl': 'Stroke', 'Dátum': 'Date', 'Uložiť rekord': 'Save record', 'Rekord je uložený.': 'Record saved.', 'Pridať rekord ručne': 'Add a record manually',
@@ -108,7 +108,8 @@ export const EN = {
   'Miesto alebo poznámka': 'Place or note', 'Zmazať preteky': 'Delete race', 'Upraviť preteky': 'Edit race', 'Nové preteky': 'New race',
   'Kedy začať ladiť formu': 'When to start tapering', 'Neladiť': 'No taper', '1 týždeň': '1 week', '2 týždne': '2 weeks', '3 týždne': '3 weeks',
   'Začni ladiť formu {0} ({1})': 'Start tapering {0} ({1})', 'Ladíš formu: {0}. deň z {1}': 'Tapering: day {0} of {1}',
-  'Koľko pred pretekmi. Je to len návrh: výskumy, hlavne s bežcami a cyklistami, odporúčajú asi 2 týždne. Prednosť má to, čo povie tréner.': 'How long before the race. This is only a suggestion: studies, mostly of runners and cyclists, point to about 2 weeks. Your coach’s advice comes first.',
+  'Koľko pred pretekmi. Je to len návrh, prednosť má to, čo povie tréner. Asi 2 týždne odporúča ': 'How long before the race. This is only a suggestion; your coach’s advice comes first. About 2 weeks is recommended by ',
+  'súhrn výskumov so súťažnými športovcami': 'a review of studies with competitive athletes',
   // Nastavenia
   'Vzhľad': 'Appearance', 'Tmavý': 'Dark', 'Svetlý': 'Light', 'Veľkosť písma': 'Text size', 'Normálne': 'Normal', 'Väčšie': 'Larger', 'Najväčšie': 'Largest',
   'Predvolený bazén': 'Default pool', 'Použije sa, keď bazén nenapíšeš do popisu (napríklad „p25“).': 'Used when the description does not name the pool (for example “p25”).',
@@ -125,7 +126,6 @@ export const EN = {
   'Plavko je plavecký denník nad tréningami z Intervals.icu.': 'Plavko is a swimming log built on your Intervals.icu workouts.',
   'Plavko nemá vlastný server, reklamy ani sledovanie. Tréningy a váha sú v Intervals.icu a appka si údaje vymieňa len s ním.': 'Plavko has no server of its own, no ads and no tracking. Workouts and weight are stored in Intervals.icu, the only service the app exchanges data with.',
   'API kľúč zostáva v tomto zariadení. PDF aj záloha vznikajú priamo v ňom a odídu, len keď ich niekomu pošleš.': 'The API key stays on this device. PDFs and backups are created on it and leave only when you send them to someone.',
-  'Použité súčasti: jsPDF (MIT) a písmo Inter (OFL).': 'Components used: jsPDF (MIT) and the Inter font (OFL).',
   'Teraz sa berie maximálny tep z Intervals.icu.': 'The max heart rate currently comes from Intervals.icu.',
   'Používaš vlastné zóny.': 'You are using custom zones.', 'Použiť zóny podľa Intervals.icu': 'Use zones from Intervals.icu', 'Uložené.': 'Saved.',
   // Chyby
@@ -187,4 +187,12 @@ export const EN = {
   'Plavko je plavecký denník nad tréningami z Polaru.': 'Plavko is a swimming log built on your Polar workouts.',
   'Plavko nemá reklamy ani sledovanie. Tréningy a váha sú len v tomto zariadení. S Polarom sa appka spája cez malý server, ktorý údaje len posúva a nič neukladá.': 'Plavko has no ads and no tracking. Workouts and weight are stored only on this device. The app reaches Polar through a small server that only passes data along and stores nothing.',
   'Prístup k Polaru zostáva v tomto zariadení. PDF aj záloha vznikajú priamo v ňom a odídu, len keď ich niekomu pošleš.': 'Access to Polar stays on this device. PDFs and backups are created on it and leave only when you send them to someone.',
+  // Súkromie
+  'Súkromie a podmienky': 'Privacy and terms', 'Späť': 'Back', 'Platí od {0}': 'In effect from {0}', 'Zmazať údaje': 'Delete data',
+  'Odpojí účet a zmaže z tohto zariadenia všetko, čo Plavko uložilo, aj tréningy z Polaru. Nedá sa to vrátiť, preto si najprv sprav zálohu.': 'Disconnects the account and deletes everything Plavko stored on this device, including workouts from Polar. This cannot be undone, so make a backup first.',
+  'Údaje v Intervals.icu ostanú. Ak ich tam nechceš, zmaž v kalendári aj poznámku „Plavko“ (1. 1. 2020).': 'Data in Intervals.icu stays. If you do not want it there, also delete the “Plavko” note in the calendar (1 January 2020).',
+  'Zmazať všetko z tohto zariadenia': 'Delete everything from this device', 'Naozaj zmazať všetko?': 'Really delete everything?',
+  'Číta aj tep a váhu. K autorovi appky sa nedostanú.': 'It also reads heart rate and weight. They never reach the author of the app.',
+  'Súhlasím, aby Plavko cez svoj server načítalo z Polaru moje tréningy a tep. Súhlas zruším odpojením účtu. Ak mám menej ako 16 rokov, súhlasí aj môj rodič.': 'I agree that Plavko loads my workouts and heart rate from Polar through its server. I withdraw consent by disconnecting the account. If I am under 16, my parent agrees too.',
+  'Bez súhlasu sa cez Polar nedá prihlásiť. Zaškrtni ho, ak súhlasíš.': 'You cannot sign in with Polar without consent. Tick the box if you agree.',
 };

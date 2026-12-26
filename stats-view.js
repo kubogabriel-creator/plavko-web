@@ -117,7 +117,7 @@ function weightCard(weights, { start, end }) {
       6 + (daysBetween(start, fromKey(day)) / span) * (width - 12), height - 8 - ((kg - low) / (high - low || 1)) * (height - 16)]);
     const change = values.at(-1) - values[0];
     box.replaceChildren(h('section', { class: 'card' }, h('h2', {}, tr('Váha'), h('span', { class: 'muted' }, kilograms(values.at(-1)))),
-      svg('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': `${kilograms(low)} – ${kilograms(high)}` },
+      svg('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': `${tr('Váha')}: ${kilograms(low)} – ${kilograms(high)}` },
         svg('polyline', { points: points.map((point) => point.join(',')).join(' ') }),
         ...points.map(([cx, cy]) => svg('circle', { cx, cy, r: list.length > 40 ? 1.5 : 3.5, class: 'weight-dot' }))),
       h('p', { class: 'muted' }, tr('Najnižšia {0}, najvyššia {1}, zmena {2}.', kilograms(low), kilograms(high),

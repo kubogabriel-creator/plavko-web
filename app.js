@@ -5,6 +5,7 @@ import { clearDraft, copyForm, draftOf, getDraft, newDraft, showEditor } from '.
 import { exerciseLink } from './exercise-view.js';
 import { formatSet, parseGym } from './gym.js';
 import { heartCards } from './heart.js';
+import { LEGAL_LINK, showLegal } from './legal-view.js';
 import { LOCALE, language, tr } from './i18n.js';
 import { IntervalsClient } from './intervals.js';
 import { describeSet, formatDuration } from './parser.js';
@@ -17,7 +18,7 @@ import { getRecords, recordsLoadedOn, showRecords } from './records-view.js';
 import { applyLook } from './settings.js';
 import { showSettings } from './settings-view.js';
 import { showStats } from './stats-view.js';
-import { save } from './storage.js';
+import { eraseDevice, save } from './storage.js';
 import { createSync } from './sync.js';
 import { back, confirmButton, h, root, run, show, tabBar, tabs } from './ui.js';
 import { wheel } from './wheel.js';
@@ -172,6 +173,31 @@ function disconnect() {
   showConnect();
 }
 
+const closeLegal = () => {
+  window.history.replaceState(null, '', location.pathname);
+  if (client) openSettings(); else showConnect();
+};
+const openLegal = () => {
+  leaveWeek();
+  showLegal({ onback: closeLegal, erase });
+};
+
+/** Odpojí účet a zmaže všetko v zariadení; reload zahodí aj to, čo je v pamäti. */
+async function erase() {
+  const connected = client;
+  client = null; // prenos ani obnova už nesmú nič zapísať
+  if (connected?.polar) await connected.revoke().catch(() => {});
+  sync.reset();
+  await eraseDevice();
+  window.history.replaceState(null, '', location.pathname);
+  location.reload();
+}
+
+addEventListener('hashchange', () => {
+  if (location.hash === LEGAL_LINK) openLegal();
+  else if (root.querySelector('.legal')) closeLegal();
+});
+
 // MARK: Týždeň
 
 function showWeek() {
@@ -219,7 +245,7 @@ function renderWeek({ loading = false, error = '' } = {}) {
 
   show(
     h('header', {}, h('h1', {}, tr('Tréningy')), h('div', { class: 'actions' },
-      h('button', { class: 'primary', 'aria-label': tr('Pridať tréning'), onclick: () => openEditor(newDraft(), null) }, '+'))),
+      h('button', { class: 'primary', 'aria-label': `+ ${tr('Pridať tréning')}`, onclick: () => openEditor(newDraft(), null) }, `+ ${tr('Pridať')}`))),
     draft && h('div', { class: 'card' }, h('p', {}, tr('Máš neuložený tréning{0}.', draft.name ? `: ${draft.name}` : '')),
       h('div', { class: 'pair' }, h('button', { onclick: () => resumeDraft(draft) }, tr('Pokračovať')),
         h('button', { onclick: () => { clearDraft(); showWeek(); } }, tr('Zahodiť')))),
@@ -268,7 +294,7 @@ const START_WEIGHT = 75; // kde stojí koliesko, keď deň ešte nemá váhu
 const KILOGRAMS = Array.from({ length: 171 }, (_, i) => 30 + i);
 
 const weightButton = (day) => h('button', {
-  class: 'weight', 'aria-label': tr('Váha'), onclick: () => {
+  class: 'weight', 'aria-label': `${weights[day] ? `${tr('Váha')} ${kilograms(weights[day])}` : tr('+ váha')}, ${weekday(fromKey(day), 'long')}`, onclick: () => {
     weightDay = day;
     weightDraft = Math.round((weights[day] ?? START_WEIGHT) * 10);
     renderWeek();
@@ -385,6 +411,7 @@ function showTraining(training) {
 function ratingCard(activity) {
   const status = h('p', { class: 'warn', role: 'alert' });
   const scale = (title, field, options, describe) => {
+    let saving = false;
     const label = h('span', { class: 'muted', role: 'status' });
     const buttons = options.map(([text, name], i) => h('button', {
       type: 'button', 'aria-label': `${title}: ${name}`, onclick: () => choose(i + 1),
@@ -394,8 +421,8 @@ function ratingCard(activity) {
       buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i + 1 === activity[field])));
     };
     const choose = async (value) => {
-      if (value === activity[field]) return;
-      buttons.forEach((button) => { button.disabled = true; });
+      if (saving || value === activity[field]) return;
+      saving = true;
       status.textContent = '';
       label.textContent = tr('Ukladám…');
       try {
@@ -405,7 +432,7 @@ function ratingCard(activity) {
       } catch (error) {
         status.textContent = tr('Neuložené: {0}', error.message);
       }
-      buttons.forEach((button) => { button.disabled = false; });
+      saving = false;
       paint();
     };
     paint();
@@ -484,3 +511,4 @@ if (saved) {
   else if (savedPolar()) usePolar(savedPolar());
   else showConnect();
 }
+if (location.hash === LEGAL_LINK) openLegal();

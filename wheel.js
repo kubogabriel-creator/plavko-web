@@ -8,7 +8,7 @@ const ROW = 44; // výška riadku v px, rovnaká ako --row v style.css
  */
 export function wheel(label, options, index, onchange) {
   const rows = options.map((text, i) => h('div', { onclick: () => list.scrollTo({ top: i * ROW, behavior: 'smooth' }) }, text));
-  const list = h('div', { class: 'wheel', tabindex: 0, role: 'spinbutton', 'aria-label': label }, rows);
+  const list = h('div', { class: 'wheel', tabindex: 0, role: 'spinbutton', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': options.length - 1 }, rows);
   let current = -1;
   const mark = (next) => {
     if (next === current) return false;
@@ -25,7 +25,7 @@ export function wheel(label, options, index, onchange) {
     if (mark(next)) onchange(next);
   });
   list.addEventListener('keydown', (event) => {
-    const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    const step = { ArrowUp: -1, ArrowDown: 1, PageUp: -10, PageDown: 10 }[event.key];
     if (!step) return;
     event.preventDefault();
     list.scrollTop = (current + step) * ROW;

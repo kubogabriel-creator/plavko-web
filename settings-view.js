@@ -2,6 +2,7 @@ import { connectHelp } from './connect-view.js';
 import { dayKey } from './dates.js';
 import { zoneSettings } from './heart.js';
 import { LANGUAGES, LOCALE, language, setLanguage, tr } from './i18n.js';
+import { legalLink } from './legal-view.js';
 import { PDF_PARTS, TEXT_SIZES, THEMES, applyLook, changeSettings, createBackup, getSettings, polarBackup, restoreBackup } from './settings.js';
 import { confirmButton, h, run, shareFile, show, tabs } from './ui.js';
 
@@ -112,5 +113,5 @@ function aboutCard(polar) {
       : tr('Plavko nemá vlastný server, reklamy ani sledovanie. Tréningy a váha sú v Intervals.icu a appka si údaje vymieňa len s ním.')),
     h('p', {}, polar ? tr('Prístup k Polaru zostáva v tomto zariadení. PDF aj záloha vznikajú priamo v ňom a odídu, len keď ich niekomu pošleš.')
       : tr('API kľúč zostáva v tomto zariadení. PDF aj záloha vznikajú priamo v ňom a odídu, len keď ich niekomu pošleš.')),
-    h('p', { class: 'muted' }, tr('Použité súčasti: jsPDF (MIT) a písmo Inter (OFL).')));
+    legalLink());
 }

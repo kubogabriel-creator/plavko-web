@@ -4,17 +4,17 @@ import { DISCIPLINES, disciplineName } from './disciplines.js';
 import { tr } from './i18n.js';
 import { MAX_DAYS, removeRace, saveRace } from './races-store.js';
 import { PRIORITIES, TAPERS, countdown, mainRace, programOf, raceDates, taperDays, taperStatus, upcoming } from './races.js';
-import { confirmButton, h, tabs } from './ui.js';
+import { confirmButton, h, keepFocus, tabs } from './ui.js';
 
 /** Kalendár pretekov nad rekordmi. `load()` vráti preteky uložené v zariadení. */
 export function raceCalendar({ load }) {
   const box = h('div', { class: 'stack' }, h('p', { class: 'muted', role: 'status' }, tr('Načítavam…')));
   const draw = async () => {
     const races = await load();
-    box.replaceChildren(...overview(races, (race) => {
-      box.replaceChildren(raceForm(race, draw));
+    keepFocus(box, () => box.replaceChildren(...overview(races, (race) => {
+      keepFocus(box, () => box.replaceChildren(raceForm(race, draw)));
       box.scrollIntoView({ block: 'start' });
-    }));
+    })));
   };
   draw();
   return box;
@@ -48,18 +48,19 @@ function countdownCard(race) {
   const choice = h('div');
   const draw = () => {
     taper.textContent = taperStatus(race);
-    choice.replaceChildren(tabs(tr('Kedy začať ladiť formu'), TAPERS, String(taperDays(race)), (value) => {
+    keepFocus(choice, () => choice.replaceChildren(tabs(tr('Kedy začať ladiť formu'), TAPERS, String(taperDays(race)), (value) => {
       race.taper = Number(value);
       saveRace(race);
       draw();
-    }));
+    })));
   };
   draw();
   return h('section', { class: 'card countdown' },
     h('p', {}, race.priority === 'A' ? tr('Vrcholová súťaž') : tr('Najbližšie preteky')),
     h('strong', {}, countdown(race)), h('b', {}, race.name), h('p', {}, raceDates(race)), taper,
     race.day > dayKey(new Date()) && h('details', {}, h('summary', {}, tr('Kedy začať ladiť formu')), choice,
-      h('p', { class: 'muted' }, tr('Koľko pred pretekmi. Je to len návrh: výskumy, hlavne s bežcami a cyklistami, odporúčajú asi 2 týždne. Prednosť má to, čo povie tréner.'))));
+      h('p', { class: 'muted' }, tr('Koľko pred pretekmi. Je to len návrh, prednosť má to, čo povie tréner. Asi 2 týždne odporúča '),
+        h('a', { href: 'https://pubmed.ncbi.nlm.nih.gov/17762369/', target: '_blank', rel: 'noopener' }, tr('súhrn výskumov so súťažnými športovcami')), '.')));
 }
 
 function raceForm(race, onclose) {
@@ -73,10 +74,10 @@ function raceForm(race, onclose) {
   };
 
   const priority = h('div');
-  const drawPriority = () => priority.replaceChildren(tabs(tr('Dôležitosť'), PRIORITIES, draft.priority, (value) => {
+  const drawPriority = () => keepFocus(priority, () => priority.replaceChildren(tabs(tr('Dôležitosť'), PRIORITIES, draft.priority, (value) => {
     draft.priority = value;
     drawPriority();
-  }));
+  })));
 
   const dates = h('h2');
   const program = h('div', { class: 'form' });

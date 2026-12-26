@@ -22,10 +22,10 @@ export function showRecords({ nav, calendar, message = '', openImport = false })
     h('ul', {}, list.map((record) => h('li', { class: 'record' },
       h('span', {}, `${record.distance} m ${STROKES[record.stroke]}`), h('b', {}, formatTime(record.seconds)),
       h('small', { class: 'muted' }, [longDate(fromKey(record.day)), record.meet].filter(Boolean).join(' · ')),
-      confirmButton('✕', tr('Zmazať?'), () => {
+      confirmButton(tr('Zmazať'), tr('Naozaj?'), () => {
         save(KEY, getRecords().filter((other) => recordKey(other) !== recordKey(record)));
         again();
-      })))));
+      }, `${record.distance} m ${STROKES[record.stroke]}`)))));
 
   show(h('h1', {}, tr('Preteky a rekordy')),
     message && h('p', { role: 'status' }, message),

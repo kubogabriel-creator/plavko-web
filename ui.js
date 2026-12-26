@@ -20,8 +20,32 @@ export function svg(tag, props, ...children) {
   return node;
 }
 
+/** Nová obrazovka: vymení obsah, názov stránky a nestratí miesto pri ovládaní klávesnicou. */
 export function show(...children) {
-  root.replaceChildren(...children.flat().filter((child) => child instanceof Node));
+  keepFocus(root, () => root.replaceChildren(...children.flat().filter((child) => child instanceof Node)));
+  const title = root.querySelector('h1')?.textContent;
+  document.title = title && title !== 'Plavko' ? `${title} – Plavko` : 'Plavko';
+}
+
+const nameOf = (node) => node.getAttribute('aria-label') ?? node.textContent;
+
+/**
+ * Prekreslí obsah a vráti sa na rovnaké tlačidlo. Ak už neexistuje, prejde na nadpis, aby
+ * klávesnica a čítačka obrazovky nezačínali od začiatku stránky.
+ */
+export function keepFocus(box, redraw) {
+  const active = document.activeElement;
+  if (!active || active === box || !box.contains(active)) return redraw();
+  const alike = () => [...box.querySelectorAll(active.tagName)].filter((node) => nameOf(node) === nameOf(active));
+  const index = alike().indexOf(active);
+  redraw();
+  const same = active.matches('input, textarea') ? null : alike()[index]; // pole by otvorilo klávesnicu telefónu
+  same?.focus({ preventScroll: true });
+  if (same && document.activeElement === same) return undefined;
+  const heading = box.querySelector('h1, h2');
+  heading?.setAttribute('tabindex', '-1');
+  heading?.focus({ preventScroll: true });
+  return undefined;
 }
 
 export const back = (label, onclick) => h('header', {}, h('button', { onclick }, `‹ ${label}`));
@@ -49,28 +73,37 @@ export function tabs(label, options, current, onselect) {
     h('button', { type: 'button', 'aria-pressed': String(value === current), onclick: () => onselect(value) }, text)));
 }
 
-/** Tlačidlo, ktoré sa pýta na potvrdenie druhým ťuknutím. */
-export function confirmButton(text, question, action) {
+/** Tlačidlo, ktoré sa pýta na potvrdenie druhým ťuknutím. `about` doplní pre čítačku, čoho sa týka. */
+export function confirmButton(text, question, action, about = '') {
   const button = h('button', { type: 'button', class: 'danger' }, text);
+  const name = () => about && button.setAttribute('aria-label', `${button.textContent} ${about}`);
+  name();
   let armed = false;
   button.addEventListener('click', () => {
     if (armed) return action(button);
     armed = true;
     button.textContent = question;
-    setTimeout(() => { armed = false; if (!button.disabled) button.textContent = text; }, 4000);
+    name();
+    setTimeout(() => { armed = false; if (!isBusy(button)) button.textContent = text; name(); }, 6000);
   });
   return button;
 }
 
-/** Spustí akciu, zatiaľ zablokuje tlačidlo a chybu vypíše do `status`. */
+const isBusy = (button) => button.getAttribute('aria-disabled') === 'true';
+
+/**
+ * Spustí akciu, zatiaľ zablokuje tlačidlo a chybu vypíše do `status`.
+ * Atribút `disabled` by pri ovládaní klávesnicou zahodil miesto na stránke.
+ */
 export async function run(button, status, action) {
-  button.disabled = true;
+  if (isBusy(button)) return;
+  button.setAttribute('aria-disabled', 'true');
   status.textContent = '';
   try {
     await action();
   } catch (error) {
     status.textContent = error.message;
   } finally {
-    button.disabled = false;
+    button.removeAttribute('aria-disabled');
   }
 }
