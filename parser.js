@@ -13,9 +13,10 @@ const SHORT = new Map(Object.entries({
   kn: kick('free'), zn: kick('back'), pn: kick('breast'), mn: kick('fly'),
   r: tag('warmUp'), w: tag('coolDown'), free: swim('free'), back: swim('back'), fly: swim('fly'),
   fins: gear('fins'), kick: { word: 'kick' }, nohy: { word: 'kick' },
-  paze: {}, pazami: {}, ruky: {}, rukami: {}, swim: { word: 'swim' },
+  sculling: {}, polo: {}, suchacky: tag('drill'), paze: {}, pazami: {}, ruky: {}, rukami: {}, swim: { word: 'swim' },
   easy: tag('easy'), pace: tag('racePace'), rych: tag('fast'), fast: tag('fast'),
   male: { word: 'small' }, bez: {},
+  tc: tag('drill'), dps: {}, // dps = čo najdlhší záber
 }));
 
 const LONG = new Map(Object.entries({
@@ -34,7 +35,7 @@ const LONG = new Map(Object.entries({
 const NAMES = {
   k: STROKES.free, z: STROKES.back, p: STROKES.breast, m: STROKES.fly, pp: STROKES.medley, im: STROKES.medley,
   kn: `${STROKES.free} ${tr('nohy')}`, zn: `${STROKES.back} ${tr('nohy')}`, pn: `${STROKES.breast} ${tr('nohy')}`,
-  mn: `${STROKES.fly} ${tr('nohy')}`, r: tr('rozplávanie'), w: tr('vyplávanie'),
+  mn: `${STROKES.fly} ${tr('nohy')}`, r: tr('rozplávanie'), w: tr('vyplávanie'), tc: tr('technika'),
 };
 const UNITS = ['s', 'sek', 'min', 'x', 'kg'];
 
@@ -180,7 +181,7 @@ export function spellOut(source) {
     [/^\s+/, () => ' '],
     [/^[^]/u, (char) => char],
   ];
-  let rest = splitJoined(source.normalize('NFC')).replace(/[’‘′`´]/g, "'").replace(/''|[“”„″]/g, '"');
+  let rest = splitJoined(source.normalize('NFC')).replace(/[’‘′`´]/g, "'").replace(/''|[“”„″]/g, '"').replace(/∞/g, 'sculling');
   let out = '';
   while (rest) {
     for (const [regex, write] of rules) {
@@ -362,7 +363,7 @@ const exactMeaning = (word) => {
 
 /** „100Kpaze“, „50Znohy“ → „100K paze“, „50Z nohy“. */
 function splitJoined(text) {
-  return text.replace(/(?<!\p{L})(pp|[kzpm])(\p{L}{4,})/giu, (all, stroke, word) =>
+  return text.replace(/(?<!\p{L})(pp|[kzpm])(tc|dps|\p{L}{4,})(?!\p{L})/giu, (all, stroke, word) =>
     (!exactMeaning(stroke + word) && exactMeaning(word) ? `${stroke} ${word}` : all));
 }
 
@@ -535,7 +536,7 @@ function strokeShares({ marks: named, loose, kicksWholeLine, swims, ambiguousMet
 /** Odstráni diakritiku a zjednotí apostrofy; veľkosť písmen necháva. */
 function normalize(text) {
   return text.normalize('NFD').replace(/\p{M}/gu, '')
-    .replace(/[’‘′`´]/g, "'").replace(/''|[“”„″]/g, '"').replace(/…|\.{2,}/g, ' ').replace(/×/g, 'x')
+    .replace(/[’‘′`´]/g, "'").replace(/''|[“”„″]/g, '"').replace(/∞/g, 'sculling').replace(/…|\.{2,}/g, ' ').replace(/×/g, 'x')
     .replace(/[[{]/g, '(').replace(/[\]}]/g, ')')
     .replace(/\s+/g, ' ').trim();
 }
