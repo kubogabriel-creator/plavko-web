@@ -167,12 +167,14 @@ export function spellOut(source) {
   const plain = (a, unit, limit) => formatDuration(duration(a, unit, limit));
   const start = (value) => `, ${tr('štart každých {0}', value)}, `;
   const rules = [
-    [/^\d{1,2}(?:-\d{1,2}){2,}(?:\s*\/\s*\d+)?/, (all) => all],
-    [/^prog\p{L}*\s*\/\s*\d+/iu, (all) => all],
+    [/^\d{1,2}(?:-\d{1,2}){2,}(?:\s*\/\s*\d+(?:\s?m(?!\p{L}))?)?/u, (all) => all.replace(/(\d)m$/, '$1 m')],
+    [/^prog\p{L}*\s*\/\s*\d+(?:\s?m(?!\p{L}))?/iu, (all) => all.replace(/(\d)m$/, '$1 m')],
     [/^\/\s*i\s*(\d+)(?:[:'](\d{2}))?(['"])?/i, (_, a, b, unit) => `, ${tr('prestávka {0}', b ? time(a, b) : plain(a, unit, 5))}, `],
     [/^(?:\/|@|na\s)\s*(\d+)[:'](\d{2})/i, (_, a, b) => start(time(a, b))],
-    // „800K/10"“: štart po 10 sekundách nie je možný, ostane, ako je napísaný.
-    [/^(?:\/|@)\s*'?(\d+)(['"])?/, (...found) => (duration(found[1], found[2], 9) < 20 ? ` ${found[0]} ` : start(plain(found[1], found[2], 9)))],
+    [/^(?:\/|@)\s*'?(\d+)(['"])?/, (all, a, unit) => {
+      const seconds = sendOffSeconds(a, unit, Number(out.match(/(\d+) m\b[^\d]*$/)?.[1] ?? 0));
+      return seconds ? start(formatDuration(seconds)) : ` ${all} `; // nejasné ostane, ako je napísané
+    }],
     [/^\d{1,2}'(?:\d{1,2}')+/, (all) => all],
     [/^(\d{1,2})'(\d{2})(?!\d)/, (_, a, b) => start(time(a, b))],
     [/^'(\d{2,3})(?!\d)/, (_, a) => start(formatDuration(a))],
@@ -195,7 +197,7 @@ export function spellOut(source) {
     [/^\s+/, () => ' '],
     [/^[^]/u, (char) => char],
   ];
-  let rest = splitJoined(bracketSplit(source.normalize('NFC'))).replace(/[’‘′`´]/g, "'").replace(/''|[“”„″]/g, '"').replace(/∞/g, 'sculling');
+  let rest = splitJoined(bracketSplit(timeWords(source.normalize('NFC')))).replace(/[’‘′`´]/g, "'").replace(/''|[“”„″]/g, '"').replace(/∞/g, 'sculling');
   let out = '';
   while (rest) {
     for (const [regex, write] of rules) {
@@ -209,6 +211,21 @@ export function spellOut(source) {
   }
   return out.replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ (?=[),])/g, '').replace(/,(?:\s*,)+/g, ',')
     .replace(/,\s*(?=[)+]|$)/g, (all, i, text) => (text[i + all.length] === '+' ? ' ' : '')).trim();
+}
+
+/** Čas slovom za lomkou: „/10min“, „/10m“, „/45sek“, „/1min30sek“ → „/10'“, „/45"“, „/1:30“. „/25m“ sú metre. */
+const timeWords = (text) => text
+  .replace(/([/@]\s*(?:i\s*)?\d{1,2})\s*(?:min[a-z]*|m)\s*(\d{2})(?!\d)(?:\s*se[kc][a-z]*|s\b)?/gi, '$1:$2')
+  .replace(/([/@]\s*(?:i\s*)?\d{1,2}[:']\d{2})(?:\s*(?:min|se[kc])[a-z]*|[ms])(?!\p{L})/giu, '$1')
+  .replace(/([/@]\s*(?:i\s*)?\d+)(?:\s*se[kc][a-z]*|s)(?!\p{L})/giu, '$1"')
+  .replace(/([/@]\s*(?:i\s*)?\d+)\s*min[a-z]*(?!\p{L})/giu, "$1'")
+  .replace(/([/@]\s*(?:i\s*)?(?:1?\d|20))m(?!\p{L})/giu, "$1'");
+
+/** Štart v sekundách. „800K/10"“ sú minúty (preklep), inak kratší ako 20 s nie je štart. */
+function sendOffSeconds(number, unit, distance) {
+  const seconds = duration(number, unit, 9);
+  if (seconds >= 20) return seconds;
+  return distance >= 400 ? Number(number) * 60 : null;
 }
 
 /** Interval bez dvojbodky; do `limit` sú to minúty, ak pri ňom nie je napísané ". */
@@ -402,7 +419,7 @@ function parseSet(line, rounds) {
   if (!repetitions || distance < 10 || distance % 5) return null;
 
   const body = line.slice(match[0].length);
-  const { marks, loose, kicksWholeLine, swims, ambiguousMeter, ...details } = readDetails(body);
+  const { marks, loose, kicksWholeLine, swims, ambiguousMeter, ...details } = readDetails(body, distance);
   const meters = repetitions * distance * rounds;
   const { shares, estimated } = strokeShares(
     { marks, loose, kicksWholeLine, swims, ambiguousMeter, tags: details.tags }, repetitions, distance);
@@ -414,7 +431,7 @@ function parseSet(line, rounds) {
 }
 
 /** Zvyšok riadku za vzdialenosťou: štýly, pomôcky, intervaly, časy. */
-function readDetails(input) {
+function readDetails(input, distance = 0) {
   const out = {
     marks: [], equipment: [], tags: [], sendOff: null, rest: null, times: [], breathing: [],
     loose: [], // loose = metre pri slove, ktoré nie je štýl
@@ -439,8 +456,7 @@ function readDetails(input) {
   });
   take(/(?:\/|@|\bna\s)\s*(\d+)[:'](\d{2})/gi, (_, a, b) => { out.sendOff ??= clock(a, b); });
   take(/(?:\/|@)\s*'?(\d+)(['"])?/g, (_, a, unit) => {
-    const seconds = duration(a, unit, 9);
-    if (seconds >= 20) out.sendOff ??= seconds;
+    out.sendOff ??= sendOffSeconds(a, unit, distance);
   });
   take(/\b(\d{1,2})'(\d{2})\b/g, (_, a, b) => { out.sendOff = clock(a, b); });
   take(/'(\d{2,3})\b/g, (_, a) => { out.sendOff = Number(a); });
@@ -549,7 +565,7 @@ function strokeShares({ marks: named, loose, kicksWholeLine, swims, ambiguousMet
 
 /** Odstráni diakritiku a zjednotí apostrofy; veľkosť písmen necháva. */
 function normalize(text) {
-  return text.normalize('NFD').replace(/\p{M}/gu, '')
+  return timeWords(text.normalize('NFD').replace(/\p{M}/gu, ''))
     .replace(/[’‘′`´]/g, "'").replace(/''|[“”„″]/g, '"').replace(/∞/g, 'sculling').replace(/…|\.{2,}/g, ' ').replace(/×/g, 'x')
     .replace(/[[{]/g, '(').replace(/[\]}]/g, ')')
     .replace(/\s+/g, ' ').trim();
