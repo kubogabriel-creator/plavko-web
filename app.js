@@ -338,6 +338,8 @@ async function resumeDraft(draft) {
   }
 }
 
+const timeRange = ({ time, end }) => (end ? `${time} – ${end}` : time);
+
 function trainingRow(training) {
   const { workout, activity } = training;
   let note = '';
@@ -348,7 +350,7 @@ function trainingRow(training) {
     : activity?.moving_time ? `${Math.round(activity.moving_time / 60)} min` : '';
   return h('button', { class: `row ${training.kind}`, onclick: () => showTraining(training) },
     h('span', { class: 'what' }, h('b', {}, training.name),
-      h('small', {}, [KIND[training.kind], !training.planned && training.time].filter(Boolean).join(' · '),
+      h('small', {}, [KIND[training.kind], !training.planned && timeRange(training)].filter(Boolean).join(' · '),
         note && h('em', {}, ` · ${note}`))),
     h('span', { class: 'amount' }, amount));
 }
@@ -376,7 +378,7 @@ function showTraining(training) {
     back(tr('Týždeň'), () => { renderWeek(); scrollTo(0, 0); }),
     h('h1', {}, training.name),
     h('p', { class: 'muted' }, [shortDate(fromKey(training.day)),
-      training.planned ? tr('naplánované') : training.time].join(' · ')),
+      training.planned ? tr('naplánované') : timeRange(training)].join(' · ')),
     facts.length && h('dl', { class: 'facts' }, facts.map(([name, value]) =>
       h('div', {}, h('dt', {}, name), h('dd', {}, value)))),
     activity && ratingCard(activity),

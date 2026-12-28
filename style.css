@@ -82,6 +82,7 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .tabs { display: flex; gap: 4px; background: var(--card); border-radius: 12px; padding: 4px; }
 .tabs button { flex: 1; border: 0; background: none; padding: 8px 4px; }
 .tabs [aria-pressed=true] { background: #0a66c2; color: #fff; font-weight: 600; }
+[hidden] { display: none !important; }
 .form, .form label { display: grid; gap: 10px; }
 .form label { gap: 4px; color: var(--muted); font-size: calc(14px * var(--text)); }
 input, select, textarea { width: 100%; background: var(--field); color: var(--ink); font-size: calc(16px * var(--text)); }

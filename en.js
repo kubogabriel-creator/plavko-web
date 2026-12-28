@@ -36,6 +36,8 @@ export const EN = {
   // Formulár
   'Zrušiť': 'Cancel', 'Nový tréning': 'New workout', 'Pridať tréning': 'Add workout', 'Deň': 'Day', 'Začiatok': 'Start', 'Len naplánovať': 'Only plan it',
   'Trvanie (min)': 'Duration (min)', 'Metre (ak nie sú série)': 'Metres (if no sets)', 'Druh': 'Type', 'Poznámka': 'Note',
+  'Čas zo záznamu': 'Time from the recording', 'Zadať čas ručne': 'Enter the time manually', 'Doplň metre alebo obsah tréningu.': 'Add metres or the workout content.',
+  'Začiatok a koniec sú zo záznamu, zápis sa uloží k nemu.': 'Start and end come from the recording, and your notes are saved to it.',
   'Uložiť do Intervals.icu': 'Save to Intervals.icu', 'Doplň aspoň trvanie, metre alebo obsah tréningu.': 'Add at least a duration, metres or the workout content.',
   'V tento deň už máš: {0}. Ak ide o ten istý tréning, uprav radšej ten, aby sa nerátal dvakrát.': 'You already have on this day: {0}. If it is the same workout, edit that one instead so it is not counted twice.',
   'Plavko tomu rozumie takto': 'How Plavko reads it', 'Rozdelenie štýlov je odhad': 'The stroke split is an estimate',

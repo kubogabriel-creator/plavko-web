@@ -159,7 +159,7 @@ export class IntervalsClient {
 }
 
 const FIELDS = [
-  'id', 'start_date_local', 'type', 'name', 'description', 'distance', 'moving_time', 'average_heartrate',
+  'id', 'start_date_local', 'type', 'name', 'description', 'distance', 'moving_time', 'elapsed_time', 'average_heartrate',
   'max_heartrate', 'athlete_max_hr', 'icu_rpe', 'feel', 'paired_event_id', 'external_id',
 ].join(',');
 
@@ -191,27 +191,84 @@ function kindOf({ type, description }) {
   return GYM.includes(type) ? 'gym' : 'cardio';
 }
 
+/** Záznam zo snímača (Polar); ručne zapísaný tréning nemá tep. */
+export const isRecorded = (activity) => Boolean(activity && !activity.external_id?.startsWith(OWN)
+  && activity.average_heartrate && activity.moving_time);
+
+const TOLERANCE = 30 * 60; // o koľko sa môže ručne zadaný čas líšiť od záznamu
+
+/** Začiatok a koniec v sekundách. Miestny čas sa berie ako UTC, aby ho neposunul letný čas. */
+function span({ start_date_local: start, elapsed_time: elapsed, moving_time: moving }) {
+  const from = Date.parse(`${start.slice(0, 19)}Z`) / 1000;
+  return [from, from + (elapsed || moving || 0)];
+}
+
+/** Koniec tréningu `HH:mm`, alebo prázdny text, keď trvanie nepoznáme. */
+export function endTime(activity) {
+  const [from, to] = span(activity);
+  return to > from ? new Date(to * 1000).toISOString().slice(11, 16) : '';
+}
+
+/**
+ * K záznamom zo snímača nájde tréningy zapísané ručne v Plavku v rovnakom čase.
+ * Je to ten istý tréning, preto sa ukáže raz a čas má zo záznamu.
+ */
+function pairManual(activities, kinds) {
+  const pairs = new Map();
+  const taken = new Set();
+  const isSame = (recorded, manual) => {
+    const [a, b] = [span(recorded), span(manual)];
+    const general = recorded.type === 'Workout' && !recorded.description?.trim();
+    return (general || kinds.get(recorded) === kinds.get(manual))
+      && a[0] <= b[1] + TOLERANCE && b[0] <= a[1] + TOLERANCE;
+  };
+  const distance = (a, b) => Math.abs(span(a)[0] - span(b)[0]);
+  for (const manual of activities.filter((item) => item.external_id?.startsWith(OWN))) {
+    const [recorded] = activities.filter((item) => isRecorded(item) && !pairs.has(item) && isSame(item, manual))
+      .sort((a, b) => distance(a, manual) - distance(b, manual));
+    if (!recorded) continue;
+    pairs.set(recorded, manual);
+    taken.add(manual);
+  }
+  return { pairs, taken };
+}
+
 /** Spojí aktivity s plánom. Zápis sérií berie z aktivity, a ak je prázdny, z plánu. */
-export function mergeTrainings(activities, events) {
+export function mergeTrainings(all, events) {
   const unused = [...events];
   // Rozbor popisu je pomalý, preto sa druh a deň každej položky určí len raz.
-  const kinds = new Map([...activities, ...events].map((item) => [item, kindOf(item)]));
+  const kinds = new Map([...all, ...events].map((item) => [item, kindOf(item)]));
+  const { pairs, taken } = pairManual(all, kinds);
+  const activities = all.filter((item) => !taken.has(item)).map((item) => {
+    const manual = pairs.get(item);
+    if (!manual) return item;
+    const written = Boolean(item.description?.trim());
+    const joined = {
+      ...item, feel: item.feel ?? manual.feel, icu_rpe: item.icu_rpe ?? manual.icu_rpe,
+      paired_event_id: item.paired_event_id ?? manual.paired_event_id,
+    };
+    kinds.set(joined, kinds.get(written ? item : manual));
+    pairs.set(joined, manual);
+    return joined;
+  });
   const slots = new Map([...kinds].map(([item, kind]) => [item, item.start_date_local.slice(0, 10) + kind]));
   const perSlot = new Map();
   for (const activity of activities) perSlot.set(slots.get(activity), (perSlot.get(slots.get(activity)) ?? 0) + 1);
 
   const build = (activity, event) => {
     const main = activity ?? event;
-    const fromPlan = activity?.type === 'Workout' && !activity.description?.trim() && event;
+    const manual = pairs.get(activity);
+    const fromPlan = !manual && activity?.type === 'Workout' && !activity.description?.trim() && event;
     const kind = kinds.get(fromPlan ? event : main);
-    const text = activity?.description?.trim() || event?.description?.trim() || '';
+    const text = activity?.description?.trim() || manual?.description?.trim() || event?.description?.trim() || '';
     const workout = kind === 'swim' && text ? parseWorkout(text) : null;
     // Popis má prednosť pred hodinkami, tie vzdialenosť často nepošlú.
-    const distance = workout?.total || Math.round(activity?.distance ?? 0);
+    const distance = workout?.total || Math.round(manual?.distance || activity?.distance || 0);
     return {
       id: activity ? String(activity.id) : `event-${event.id}`,
       day: main.start_date_local.slice(0, 10),
       time: main.start_date_local.slice(11, 16),
+      end: activity ? endTime(activity) : '',
       name: activity?.name || event?.name || tr('Tréning'),
       meters: kind === 'swim' ? distance : 0,
       planned: !activity,

@@ -3,6 +3,7 @@ import { addDays, dayKey } from './dates.js';
 import { exerciseLink } from './exercise-view.js';
 import { CATALOG, formatGym, isTimed, parseGym } from './gym.js';
 import { decimal, tr } from './i18n.js';
+import { isRecorded } from './intervals.js';
 import { parseWorkout } from './parser.js';
 import { load, save } from './storage.js';
 import { back, h, run, show, tabs } from './ui.js';
@@ -51,27 +52,53 @@ export function showEditor({ client, draft, training = null, sameDay = async () 
   plannedBox.addEventListener('change', () => { draft.planned = plannedBox.checked; remember(); checkDay(); });
   syncPlanned();
 
+  // Keď je v daný deň záznam zo snímača bez zápisu, čas sa berie z neho a zápis sa uloží k nemu.
+  let recording = null;
+  const source = h('div');
+  const showSource = (found) => {
+    const suggested = found.filter((t) => t.kind === draft.kind);
+    const before = suggested.filter((t) => t.time <= draft.time);
+    const chosen = draft.recording ?? (before.at(-1) ?? suggested[0])?.id;
+    recording = found.find((t) => t.id === chosen) ?? null;
+    for (const item of [start, minutes]) {
+      item.hidden = Boolean(recording);
+      item.querySelector('input').disabled = Boolean(recording);
+    }
+    if (!found.length) return source.replaceChildren();
+    const select = h('select', { id: 'f-recording' },
+      found.map((t) => h('option', { value: t.id, selected: t === recording }, `${t.time} – ${t.end} · ${t.name}`)),
+      h('option', { value: '', selected: !recording }, tr('Zadať čas ručne')));
+    select.addEventListener('change', () => { draft.recording = select.value; remember(); checkDay(); });
+    source.replaceChildren(h('label', { for: 'f-recording' }, tr('Čas zo záznamu'), select),
+      recording ? h('p', { class: 'muted' }, tr('Začiatok a koniec sú zo záznamu, zápis sa uloží k nemu.')) : '');
+  };
+
   // Hodinky pošlú plávanie samy; ručná kópia by sa v štatistikách počítala dvakrát.
   async function checkDay() {
     hint.textContent = '';
-    if (training || plannedBox.checked) return;
+    if (training) return;
+    if (plannedBox.checked) return showSource([]);
     const day = draft.day;
-    const same = (await sameDay(day).catch(() => [])).filter((t) => t.kind === draft.kind && !t.planned);
-    if (same.length && day === draft.day) {
+    const done = (await sameDay(day).catch(() => [])).filter((t) => !t.planned);
+    if (day !== draft.day || plannedBox.checked) return;
+    showSource(done.filter((t) => isRecorded(t.activity) && !t.text && (t.kind === draft.kind || t.activity.type === 'Workout')));
+    const same = done.filter((t) => t.kind === draft.kind);
+    if (same.length && !recording) {
       hint.textContent = tr('V tento deň už máš: {0}. Ak ide o ten istý tréning, uprav radšej ten, aby sa nerátal dvakrát.',
         same.map((t) => t.name).join(', '));
     }
   }
 
   const day = field(tr('Deň'), 'day', { type: 'date', required: true });
-  day.querySelector('input').addEventListener('input', () => { syncPlanned(); checkDay(); });
+  day.querySelector('input').addEventListener('input', () => { delete draft.recording; syncPlanned(); checkDay(); });
 
+  const start = field(tr('Začiatok'), 'time', { type: 'time', required: true });
   const when = !training && [
     tabs(tr('Druh tréningu'), { swim: tr('Plávanie'), gym: 'Gym', cardio: tr('Kardio') }, draft.kind,
-      (kind) => { draft.kind = kind; redraw(); }),
-    h('div', { class: 'pair' }, day, field(tr('Začiatok'), 'time', { type: 'time', required: true })),
+      (kind) => { draft.kind = kind; delete draft.recording; redraw(); }),
+    h('div', { class: 'pair' }, day, start),
     h('label', { class: 'check', for: 'f-planned' }, plannedBox, tr('Len naplánovať')),
-    hint,
+    source, hint,
   ];
   const minutes = !training && field(tr('Trvanie (min)'), 'minutes', { type: 'number', inputmode: 'numeric', min: 1, max: 1440 });
 
@@ -93,6 +120,7 @@ export function showEditor({ client, draft, training = null, sameDay = async () 
     run(submit, status, async () => {
       const text = draft.kind === 'gym' ? formatGym(draft.gym) : draft.text.trim();
       if (training) await client.updateText(training, text);
+      else if (recording) await saveToRecording(client, recording, draft, text);
       else await client.create(newTraining(draft, text, plannedBox.checked));
       clearDraft();
       onsaved(draft.day);
@@ -105,6 +133,17 @@ export function showEditor({ client, draft, training = null, sameDay = async () 
     form,
   );
   checkDay();
+}
+
+/** Zapíše nový tréning k záznamu zo snímača, ktorý má presný začiatok a koniec. */
+async function saveToRecording(client, recording, draft, text) {
+  const meters = draft.kind === 'swim' && Number(draft.meters);
+  const description = text || (meters ? `${meters} m` : '');
+  const type = { gym: 'WeightTraining', cardio: draft.cardio }[draft.kind];
+  const retype = type && recording.activity.type === 'Workout';
+  if (!description && !retype) throw new Error(tr('Doplň metre alebo obsah tréningu.'));
+  if (retype) await client.setType(recording, type);
+  if (description) await client.updateText(recording, description);
 }
 
 function newTraining(draft, text, planned) {
