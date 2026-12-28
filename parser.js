@@ -25,7 +25,7 @@ const LONG = new Map(Object.entries({
   plutvy: gear('fins'), plutvami: gear('fins'), packy: gear('paddles'), packami: gear('paddles'),
   lopatky: gear('paddles'), paddles: gear('paddles'), osmicka: gear('pullBuoy'), osmicky: gear('pullBuoy'),
   osmickou: gear('pullBuoy'), pullbuoy: gear('pullBuoy'), snorchel: gear('snorkel'), snorkel: gear('snorkel'),
-  doska: gear('board'), doskou: gear('board'), suited: gear('raceSuit'),
+  doska: gear('board'), doskou: gear('board'), suited: gear('raceSuit'), suit: gear('raceSuit'),
   drill: tag('drill'), technika: tag('drill'), volne: tag('easy'), lahko: tag('easy'), rychlo: tag('fast'),
   rozplavanie: tag('warmUp'), vyplavanie: tag('coolDown'),
 }));
@@ -40,17 +40,20 @@ const UNITS = ['s', 'sek', 'min', 'x', 'kg'];
 
 const HEADER_WORDS = [
   'pondelok', 'utorok', 'streda', 'stvrtok', 'piatok', 'sobota', 'nedela',
+  'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
   'rano', 'doobeda', 'poobede', 'vecer', 'manana', 'tarde', 'morning', 'afternoon', 'evening',
 ];
 
 export function parseWorkout(text) {
   const result = { poolLength: getSettings().pool, declaredMeters: null, lines: [] };
-  const groups = [];            // násobky otvorených zátvoriek `3x (`
+  const groups = [];            // otvorené zátvorky `3x (`: násobok a série v nich
   let blockRounds = 1;          // násobok po riadku `X2`
   let blockHasSets = false;
   let blockEquipment = [];
 
-  for (const rawLine of text.split(/\r\n|\r|\n/)) {
+  let previous = [];            // série predošlého riadku
+
+  for (const rawLine of joinBroken(text.split(/\r\n|\r|\n/))) {
     const source = rawLine.trim();
     // Každý riadok sa ukáže, aj keď sa z neho nič neráta.
     const info = (text) => result.lines.push({ text, source, sets: [], unread: false });
@@ -65,6 +68,21 @@ export function parseWorkout(text) {
     const total = parseTotal(line);
     if (total) {
       result.declaredMeters = total;
+      info(source);
+      continue;
+    }
+
+    // „600(100K+100Z)   6,5 km“: súčet tréningu na konci riadku.
+    const atEnd = line.match(/\s(\d{1,2}[.,]\d{1,3})\s*km$/i);
+    if (atEnd) {
+      result.declaredMeters = Math.round(Number(atEnd[1].replace(',', '.')) * 1000);
+      line = line.slice(0, atEnd.index).trim();
+    }
+
+    // „18.6. 15:30 - 25m“, „8:45 - swim“: dátum alebo čas, nie séria.
+    if (/^(?:\d{1,2}\.\s?\d{1,2}\.(?!\d)|\d{1,2}:\d{2}(?!\d))/.test(line)) {
+      const pool = line.match(/\b(25|50)\s*m\b/i);
+      if (pool) result.poolLength = Number(pool[1]);
       info(source);
       continue;
     }
@@ -88,17 +106,27 @@ export function parseWorkout(text) {
 
     const sets = [];
     let unread = false;
+    let target = line.startsWith('+') ? previous : null; // komu patria pomôcky bez série
     for (const piece of splitLine(line, groups.length > 0)) {
-      if (piece.open) groups.push(piece.open);
-      if (piece.close) groups.pop();
+      if (piece.open) groups.push({ rounds: piece.open, sets: [] });
+      if (piece.close) target = groups.pop()?.sets ?? null;
       if (!piece.text) continue;
-      const set = parseSet(piece.text, groups.reduce((a, b) => a * b, blockRounds));
-      if (!set) { unread = true; continue; }
-      for (const item of blockEquipment) if (!set.equipment.includes(item)) set.equipment.push(item);
+      const set = parseSet(piece.text, groups.reduce((product, group) => product * group.rounds, blockRounds));
+      if (!set) {
+        // „3x(…) + plutvy“ alebo riadok „+ packy osmička“ platí pre série pred ním.
+        const { equipment, tags } = readDetails(piece.text);
+        if (target) for (const done of target) addTo(done.equipment, equipment);
+        else if (/\d{2}/.test(piece.text) || !(equipment.length || tags.length)) unread = true;
+        continue;
+      }
+      addTo(set.equipment, blockEquipment);
       sets.push(set);
+      for (const group of groups) group.sets.push(set);
+      target = null;
       blockHasSets = true;
       if (set.leftOut) unread = true;
     }
+    if (sets.length) previous = sets;
     result.lines.push({ text: sets.length ? spellOut(source) : source, source, sets, unread });
   }
 
@@ -120,14 +148,19 @@ export function parseWorkout(text) {
  * „1000(100vlnenie 4polohy +100Kn)“ → „1000 m (100 m vlnenie 4 polohy + 100 m kraul nohy)“.
  */
 export function spellOut(source) {
-  const time = (a, b) => formatDuration(b === undefined ? Number(a) : Number(a) * 60 + Number(b));
+  const time = (a, b) => formatDuration(Number(a) * 60 + Number(b));
+  const plain = (a, unit, limit) => formatDuration(duration(a, unit, limit));
+  const start = (value) => `, ${tr('štart každých {0}', value)}, `;
   const rules = [
-    [/^\/\s*i\s*(\d+)(?:[:'’](\d{2}))?/i, (_, a, b) => `, ${tr('prestávka {0}', b || Number(a) > 5 ? time(a, b) : time(a, 0))}, `],
-    [/^(?:\/|@|na\s)\s*(\d+)[:'’](\d{2})/i, (_, a, b) => `, ${tr('štart každých {0}', time(a, b))}, `],
-    [/^(?:\/|@)\s*['’]?(\d+)/, (_, a) => `, ${tr('štart každých {0}', time(a))}, `],
-    [/^\d{1,2}['’](?:\d{1,2}['’])+/, (all) => all],
-    [/^(\d{1,2})['’](\d{2})(?!\d)/, (_, a, b) => `, ${tr('štart každých {0}', time(a, b))}, `],
-    [/^['’](\d{2,3})(?!\d)/, (_, a) => `, ${tr('štart každých {0}', time(a))}, `],
+    [/^\d{1,2}(?:-\d{1,2}){2,}(?:\s*\/\s*\d+)?/, (all) => all],
+    [/^prog\p{L}*\s*\/\s*\d+/iu, (all) => all],
+    [/^\/\s*i\s*(\d+)(?:[:'](\d{2}))?(['"])?/i, (_, a, b, unit) => `, ${tr('prestávka {0}', b ? time(a, b) : plain(a, unit, 5))}, `],
+    [/^(?:\/|@|na\s)\s*(\d+)[:'](\d{2})/i, (_, a, b) => start(time(a, b))],
+    // „800K/10"“: štart po 10 sekundách nie je možný, ostane, ako je napísaný.
+    [/^(?:\/|@)\s*'?(\d+)(['"])?/, (...found) => (duration(found[1], found[2], 9) < 20 ? ` ${found[0]} ` : start(plain(found[1], found[2], 9)))],
+    [/^\d{1,2}'(?:\d{1,2}')+/, (all) => all],
+    [/^(\d{1,2})'(\d{2})(?!\d)/, (_, a, b) => start(time(a, b))],
+    [/^'(\d{2,3})(?!\d)/, (_, a) => start(formatDuration(a))],
     [/^\d+(?:[:.,]\d+)+/, (all) => all],
     [/^(\d{1,3})\s*[x×*]\s*(?=\d{2})/i, (_, n) => `${n} × `],
     [/^(\d{1,3})\s*[x×*]\s*(?=[(\p{L}])/iu, (_, n) => `${n}× `],
@@ -137,15 +170,17 @@ export function spellOut(source) {
       const short = NAMES[word.toLowerCase()];
       return `${number}${Number(number) >= 15 ? ' m' : short ? '×' : ''} ${short ?? word}`;
     }],
+    [/^(\d{2,5})(\p{L}\d{1,2})(?![\p{L}\d])/u, (_, number, word) => `${number} m ${word}`], // 50K3
+    [/^(\d{2,5})(?=\()/, (_, number) => `${number} m`],
     [/^\d+/, (number, before) => (Number(number) >= 10 && /(?:^|[(;]|\d × |[^\d\s]\s*\+|\+\s)\s*$/.test(before) ? `${number} m` : number)],
     [/^\p{L}+\d*/u, (word) => NAMES[word.toLowerCase()] ?? word],
-    [/^\s*\+\s*/, (all, before) => (/\d$/.test(before) && !/\s/.test(all) ? '+' : ' + ')],
+    [/^\s*\+\s*/, (all, before) => (/(?:^|[^\p{L}\d])\d+$/u.test(before) && !/\s/.test(all) ? '+' : ' + ')],
     [/^\(/, () => ' ('],
     [/^\)/, () => ') '],
     [/^\s+/, () => ' '],
     [/^[^]/u, (char) => char],
   ];
-  let rest = splitJoined(source.normalize('NFC'));
+  let rest = splitJoined(source.normalize('NFC')).replace(/[’‘′`´]/g, "'").replace(/''|[“”„″]/g, '"');
   let out = '';
   while (rest) {
     for (const [regex, write] of rules) {
@@ -160,6 +195,9 @@ export function spellOut(source) {
   return out.replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ (?=[),])/g, '').replace(/,(?:\s*,)+/g, ',')
     .replace(/,\s*(?=[)+]|$)/g, (all, i, text) => (text[i + all.length] === '+' ? ' ' : '')).trim();
 }
+
+/** Interval bez dvojbodky; do `limit` sú to minúty, ak pri ňom nie je napísané ". */
+const duration = (number, unit, limit) => Number(number) * (unit === "'" || (!unit && Number(number) <= limit) ? 60 : 1);
 
 export function formatDuration(value) {
   const seconds = Math.floor(value);
@@ -199,6 +237,19 @@ function parseHeader(line) {
   }
   return { pool, meters: null, rest: words.join(' ') };
 }
+
+/** Zátvorka rozpisu, ktorá pokračuje na ďalšom riadku, patrí k tej istej sérii: „1800(25M+75K“ a „+100Kn)“. */
+function joinBroken(lines) {
+  const joined = [];
+  const missing = (line) => splitLine(normalize(line), false).unclosed;
+  for (const line of lines) {
+    if (joined.length && line.includes(')') && missing(joined.at(-1))) joined[joined.length - 1] += ` ${line.trim()}`;
+    else joined.push(line);
+  }
+  return joined;
+}
+
+const addTo = (list, items) => { for (const item of items) if (!list.includes(item)) list.push(item); };
 
 const SET_START = /^(?:(\d{1,3})\s*[x*]\s*)?(\d{2,5})(?![\d'.,:])\s?([a-z]*)/i;
 const GROUP_START = /^(?:(\d{1,3})\s*[x*]\s*|(\d)\s*)?\(/i; // „400 (100K+100Z)“ je séria, nie násobok
@@ -255,6 +306,7 @@ function splitLine(input, insideGroup) {
     text += char;
   }
   flush();
+  pieces.unclosed = inner > 0;
   return pieces;
 }
 
@@ -263,6 +315,9 @@ function startsNewSet(before, next, insideGroup, rest) {
   const head = before.trim().match(SET_START);
   if (!head) return /[+,;]\s*$/.test(before);
   const separator = before.match(/[+,;]?\s*$/)[0].trim();
+  if (separator === ';') return true;
+  // „200Kn - 200(25Z+25K)“, „300/3:45 200K/2:30“: vlastná zátvorka alebo interval má len nová séria.
+  if (/^\d{2,5}\(/.test(rest) || (/\//.test(before) && /^(?:\d{1,3}\s*[x*]\s*)?\d{2,5}[a-z]*\d?\s*\/\s*i?\s*\d/i.test(rest))) return true;
   if (/\)\s*[+,;]\s*$/.test(before)) return true;            // 1000(100K+100Z) + 200
   const amount = Number(next[1] ?? 1) * Number(next[2]);
   const distance = Number(head[2]);
@@ -354,21 +409,31 @@ function readDetails(input) {
   const take = (regex, use) => {
     text = text.replace(regex, (...args) => { use(...args); return ' '; });
   };
+  // „/5'“ a „/2“ sú minúty, „/45“ a „/10"“ sekundy.
   const clock = (minutes, seconds) => Number(minutes) * 60 + Number(seconds);
 
   // Poradie je dôležité: 3'5'7'9' je dýchanie, 1'30 je štart, 4:41 je dosiahnutý čas.
   take(/\b\d{1,2}'(?:\d{1,2}')+/g, (all) => out.breathing.push(...all.split("'").filter(Boolean).map(Number)));
-  take(/\/\s*i\s*(\d+)(?:[:'](\d{2}))?/gi, (_, a, b) => {
-    // „/i 1“ je minúta, „/i 15“ sú sekundy.
-    out.rest = b ? clock(a, b) : Number(a) <= 5 ? Number(a) * 60 : Number(a);
+  take(/\b\d{1,2}(?:-\d{1,2}){2,}(?:\s*\/\s*\d+)?/g, (all) => {
+    if (!all.startsWith('3-2-1')) out.breathing.push(...all.split('/')[0].split('-').map(Number)); // 3-5-7-9/25
   });
-  take(/(?:\/|@|\bna\s)\s*(\d+)[:'](\d{2})/gi, (_, a, b) => { out.sendOff = clock(a, b); });
-  take(/(?:\/|@)\s*'?(\d+)/g, (_, a) => { out.sendOff = Number(a); });
+  take(/\bprog[a-z]*\s*\/\s*\d+/gi, () => {});            // progres po 50 m, nie štart
+  take(/\(\s*\d{1,2}:\d{2}(?:[.,]\d{1,2})?\s*\)/g, () => {}); // medzičas 8:36(4:16)
+  take(/\/\s*i\s*(\d+)(?:[:'](\d{2}))?(['"])?/gi, (_, a, b, unit) => {
+    out.rest = b ? clock(a, b) : duration(a, unit, 5);
+  });
+  take(/(?:\/|@|\bna\s)\s*(\d+)[:'](\d{2})/gi, (_, a, b) => { out.sendOff ??= clock(a, b); });
+  take(/(?:\/|@)\s*'?(\d+)(['"])?/g, (_, a, unit) => {
+    const seconds = duration(a, unit, 9);
+    if (seconds >= 20) out.sendOff ??= seconds;
+  });
   take(/\b(\d{1,2})'(\d{2})\b/g, (_, a, b) => { out.sendOff = clock(a, b); });
   take(/'(\d{2,3})\b/g, (_, a) => { out.sendOff = Number(a); });
   take(/\b(\d{1,2}):(\d{2})(?:[.,](\d{1,2}))?/g, (_, a, b, c) => {
     out.times.push(clock(a, b) + (c ? Number(`0.${c}`) : 0));
   });
+
+  take(/(?<![\d.,:+])([2-9]\d)[.,](\d{1,2})(?![\d+])/g, (_, a, b) => out.times.push(Number(`${a}.${b}`))); // 58.4
 
   let small = false;
   let last = null; // posledný štýl a kde sa skončil
@@ -418,8 +483,13 @@ function readDetails(input) {
 /** Podiely štýlov; `estimated` je pravda, keď ich zápis neurčuje jednoznačne. */
 function strokeShares({ marks: named, loose, kicksWholeLine, swims, ambiguousMeter, tags }, repetitions, distance) {
   // „100K + 100tempo“: aj metre pri neznámom slove patria do rozpisu.
-  const marks = named.some((mark) => mark.amount >= 15) ? [...named] : named;
-  if (marks !== named) loose.forEach((mark, i) => marks.splice(mark.at + i, 0, mark));
+  let marks = named;
+  if (named.some((mark) => mark.amount >= 15)) {
+    const all = [...named];
+    loose.forEach((mark, i) => all.splice(mark.at + i, 0, mark));
+    const metres = all.reduce((sum, mark) => sum + (mark.amount ?? 0), 0);
+    if ((repetitions * distance) % metres === 0) marks = all;
+  }
   const mixesKick = kicksWholeLine && (swims || tags.includes('drill'));
   if (!marks.length) {
     if (mixesKick) {
@@ -465,7 +535,7 @@ function strokeShares({ marks: named, loose, kicksWholeLine, swims, ambiguousMet
 /** Odstráni diakritiku a zjednotí apostrofy; veľkosť písmen necháva. */
 function normalize(text) {
   return text.normalize('NFD').replace(/\p{M}/gu, '')
-    .replace(/[’‘′`´]/g, "'").replace(/…|\.{2,}/g, ' ').replace(/×/g, 'x')
+    .replace(/[’‘′`´]/g, "'").replace(/''|[“”„″]/g, '"').replace(/…|\.{2,}/g, ' ').replace(/×/g, 'x')
     .replace(/[[{]/g, '(').replace(/[\]}]/g, ')')
     .replace(/\s+/g, ' ').trim();
 }
