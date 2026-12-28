@@ -144,6 +144,20 @@ export function parseWorkout(text) {
   return result;
 }
 
+/** Rozpis bez zátvorky dostane zátvorku: „600 100Kn 100K plutvy“ → „600 (100Kn + 100K) plutvy“. */
+function bracketSplit(text) {
+  const part = String.raw`\d{2,4}\p{L}+\d{0,2}(?![\p{L}\d/])`;
+  const line = new RegExp(String.raw`((?:^|[+;(])\s*(?:(\d{1,3})\s*[x×*]\s*)?(\d{2,5})(\p{L}*)(?=\s)[^()+;]*?\s)(${part}(?:(?:\s+${part})+|(?:\s*\+\s*${part})+))`, 'giu');
+  return text.replace(line, (all, before, times, distance, word, run) => {
+    if (word && meaningOf(normalize(word))?.stroke) return all; // 200K 50Z sú dve série
+    const parts = run.split(/\s*\+\s*|\s+/);
+    if (parts.some((item) => UNITS.includes(item.replace(/^\d+/, '').toLowerCase()))) return all;
+    const total = Number(times ?? 1) * Number(distance);
+    const metres = (list) => list.reduce((sum, item) => sum + parseInt(item, 10), 0);
+    return total % metres(parts) === 0 ? `${before}(${parts.join(' + ')})` : all;
+  });
+}
+
 /**
  * Riadok presne tak, ako je napísaný, len s vypísanými skratkami a metrami:
  * „1000(100vlnenie 4polohy +100Kn)“ → „1000 m (100 m vlnenie 4 polohy + 100 m kraul nohy)“.
@@ -181,7 +195,7 @@ export function spellOut(source) {
     [/^\s+/, () => ' '],
     [/^[^]/u, (char) => char],
   ];
-  let rest = splitJoined(source.normalize('NFC')).replace(/[’‘′`´]/g, "'").replace(/''|[“”„″]/g, '"').replace(/∞/g, 'sculling');
+  let rest = splitJoined(bracketSplit(source.normalize('NFC'))).replace(/[’‘′`´]/g, "'").replace(/''|[“”„″]/g, '"').replace(/∞/g, 'sculling');
   let out = '';
   while (rest) {
     for (const [regex, write] of rules) {
