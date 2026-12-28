@@ -7,7 +7,7 @@ import { decimal, tr } from './i18n.js';
 export const CATALOG = {
   Hrudník: ['Bench press', 'Šikmý bench press', 'Tlaky s jednoručkami', 'Rozpažovanie', 'Kliky', 'Dipy'],
   Chrbát: ['Zhyby', 'Sťahovanie kladky', 'Príťahy v predklone', 'Príťahy na kladke', 'Pullover', 'Hyperextenzie', 'Stláčanie vystretými rukami', 'Príťahy v ľahu na lavičke', 'Príťah jednoručky'],
-  Nohy: ['Drep', 'Predný drep', 'Mŕtvy ťah', 'Rumunský mŕtvy ťah', 'Výpady', 'Leg press', 'Výskoky na debnu', 'Hip thrust', 'Výpony na lýtka', 'Kozácky drep'],
+  Nohy: ['Drep', 'Predný drep', 'Mŕtvy ťah', 'Rumunský mŕtvy ťah', 'Výpady', 'Leg press', 'Výskoky na debnu', 'Hip thrust', 'Výpony na lýtka', 'Kozácky drep', 'Predkopy', 'Zákopy', 'Fred combo'],
   Ramená: ['Tlak nad hlavu', 'Upažovanie', 'Face pull', 'Vonkajšia rotácia ramena', 'Vnútorná rotácia ramena', 'Zdvihy do Y', 'Klik plus'],
   Ruky: ['Bicepsový zdvih', 'Kladivový zdvih', 'Tricepsové stláčanie kladky', 'Francúzsky tlak'],
   Core: ['Plank', 'Bočný plank', 'Hollow hold', 'Prednožovanie vo vise', 'Russian twist', 'Dead bug', 'Hody medicinbalom', 'Kraulové nohy v ľahu', 'Plank s kraulovým záberom'],

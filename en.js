@@ -55,7 +55,7 @@ export const EN = {
   'Vonkajšia rotácia ramena': 'Shoulder external rotation', 'Bicepsový zdvih': 'Biceps curl', 'Kladivový zdvih': 'Hammer curl',
   'Tricepsové stláčanie kladky': 'Triceps pushdown', 'Francúzsky tlak': 'Skull crusher', 'Bočný plank': 'Side plank',
   'Prednožovanie vo vise': 'Hanging leg raise', 'Hody medicinbalom': 'Medicine ball throws',
-  'Stláčanie vystretými rukami': 'Straight-arm pulldown', 'Príťahy v ľahu na lavičke': 'Bench pull', 'Príťah jednoručky': 'One-arm dumbbell row', 'Kozácky drep': 'Cossack squat',
+  'Stláčanie vystretými rukami': 'Straight-arm pulldown', 'Príťahy v ľahu na lavičke': 'Bench pull', 'Príťah jednoručky': 'One-arm dumbbell row', 'Kozácky drep': 'Cossack squat', 'Predkopy': 'Leg extension', 'Zákopy': 'Leg curl',
   'Vnútorná rotácia ramena': 'Shoulder internal rotation', 'Zdvihy do Y': 'Prone Y raise', 'Klik plus': 'Push-up plus',
   'Kraulové nohy v ľahu': 'Flutter kicks', 'Plank s kraulovým záberom': 'Freestyle plank',
   'Výskok z drepu': 'Squat jump', 'Skok do diaľky': 'Broad jump', 'Vysoký ťah': 'High pull',

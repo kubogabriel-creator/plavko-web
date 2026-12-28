@@ -2,6 +2,8 @@
 // Kresbu tvoria len čísla z tohto súboru, preto sa smie vkladať ako text SVG.
 
 const angle = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]);
+/** Pomalý rozbeh a dobeh pohybu. */
+export const smooth = (t) => t * t * (3 - 2 * t);
 const mix = (a, b, t) => (Array.isArray(a) ? a.map((v, i) => mix(v, b[i], t)) : a + (b - a) * t);
 const from = (p, a, d) => [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d];
 const plus = (p, x, y) => [p[0] + x, p[1] + y];
@@ -122,7 +124,15 @@ const curl = (t, weight) => {
 };
 const belowPlank = (sag) => ({ sh: [72, 140 - sag], hip: [117, 150 - sag], kn: [150, 158.5 - sag / 2], an: [182, 167], toe: [185, 177] });
 
-// MARK: Cviky; prvé číslo je fáza na malom obrázku
+/** Fred combo: hĺbka drepu, uhol ramena a predlaktia. Ruky idú od bokov k ramenám a nad hlavu, potom späť. */
+const [SIDES, SHOULDERS, OVERHEAD] = [[1.55, 1.5], [1.2, -1.6], [-1.42, -1.55]];
+const FRED = [
+  [0, ...SIDES], [1, ...SIDES], [0, ...SIDES], [0, ...SHOULDERS], [1, ...SHOULDERS],
+  [0.3, 0.8, -1.6], [0, ...OVERHEAD], [0, ...OVERHEAD], [0, ...SHOULDERS], [0, ...SIDES],
+];
+
+// MARK: Cviky; prvé číslo je fáza na malom obrázku. Tretie, ak je, znamená viac krokov za sebou:
+// pohyb trvá toľko milisekúnd a ide len dopredu, nie tam a späť.
 
 const FIGURES = {
   'Bench press': [0, (t) => floor() + line([44, 180], [44, 66]) + line([44, 72], [52, 72], 4) + flatBench() + press(t, 20)],
@@ -353,6 +363,36 @@ const FIGURES = {
     };
     return floor() + `<g transform="translate(${n(dx)} 0)">${front({ y, legs, hand: (k) => [X + k * 4, y + 14], bend: -1 })}</g>`;
   }],
+  Predkopy: [0.9, (t) => {
+    const [hip, kn] = [[92, 124], [128, 125]];
+    const shin = mix(1.65, 0.05, t);
+    const an = from(kn, shin, SHIN);
+    const pad = from(from(kn, shin, SHIN - 5), shin - Math.PI / 2, 9);
+    return floor() + line([64, 82], [78, 134], 8) + line([78, 139], [122, 139], 8) + line([98, 143], [98, 180], 6) + line([74, 180], [140, 180]) + side({
+      hip, sh: from(hip, -1.8, TORSO), kn, an, toe: from(an, shin - Math.PI / 2, 13), ha: [98, 129], elbow: 1, muscles: quads,
+    }) + line(kn, pad, 3.5) + dot(pad, 6.5, STEEL);
+  }],
+  Zákopy: [0.85, (t) => {
+    const [sh, hip, kn] = [[66, 114], [112, 115], [148, 116]];
+    const shin = mix(0.05, -1.85, t);
+    const an = from(kn, shin, SHIN);
+    const pad = from(from(kn, shin, SHIN - 4), shin - Math.PI / 2, 9);
+    return floor() + box(44, 126, 98, 8, 4) + line([62, 134], [62, 180]) + line([126, 134], [126, 180]) + line([142, 130], kn, 4) + line(kn, pad, 3.5) + side({
+      hip, sh, kn, an, toe: from(an, shin + Math.PI / 2, 13), el: [58, 136], ha: [68, 150], muscles: (b) => muscle(b.hip, b.kn, 0.62, -3, 12, 4.2),
+    }) + dot(pad, 6.5, STEEL);
+  }],
+  'Fred combo': [4 / 9, (t) => {
+    const place = t * (FRED.length - 1);
+    const i = Math.min(Math.floor(place), FRED.length - 2);
+    const [depth, upper, fore] = mix(FRED[i], FRED[i + 1], smooth(place - i));
+    const body = squat(depth, -1.15);
+    const arms = armAt(body.sh, [[upper, fore], [upper, fore]], 0);
+    const shift = (p) => plus(p, 7, -3);
+    const far = { sh: shift(body.sh), el: shift(arms.el), ha: shift(arms.ha) };
+    return floor() + plate(far.ha, 8.5) + side({
+      ...body, ...arms, far, muscles: (b) => quads(b) + glutes(b), front: (b) => muscle(b.sh, b.el, 0.12, 0, 7, 4.8) + plate(b.ha, 8.5),
+    });
+  }, 10000],
   'Vnútorná rotácia ramena': [0.9, (t) => {
     const ha = [X + mix(45, -2, t), 88 + 4 * Math.sin(t * Math.PI)];
     return floor(183) + box(190, 20, 14, 162) + cable([190, 88], ha) + front({
@@ -522,6 +562,9 @@ const VIEWS = {
   'Russian twist': '41 53 158 132',
   'Dead bug': '26 28 188 157',
   'Hody medicinbalom': '4 -12 241 200',
+  Predkopy: '24 36 182 152',
+  Zákopy: '25 44 172 144',
+  'Fred combo': '-6 -8 236 197',
   'Stláčanie vystretými rukami': '31 -4 231 192',
   'Príťahy v ľahu na lavičke': '16 41 176 147',
   'Príťah jednoručky': '44 40 178 148',
@@ -544,5 +587,7 @@ const VIEWS = {
 };
 
 export const figureView = (name) => VIEWS[name];
+/** Trvanie cviku z viacerých krokov, inak undefined. */
+export const sequenceTime = (name) => FIGURES[name][2];
 /** Obsah SVG pre cvik v čase `t` 0 až 1; bez času pokojná poloha pre malý obrázok. */
 export const drawFigure = (name, t = FIGURES[name][0]) => FIGURES[name][1](t);

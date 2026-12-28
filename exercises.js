@@ -223,6 +223,18 @@ const TEXTS = {
     sk: ['zadné ramená, svaly medzi lopatkami', ['Chyť gumu oboma rukami pred sebou vo výške ramien.', 'Roztiahni ju do strán a stiahni lopatky k sebe.', 'Pomaly vráť ruky dopredu.'], 'Ramená netlač k ušiam. Dobré na rozcvičenie pred plávaním.'],
     en: ['rear shoulders, muscles between the shoulder blades', ['Hold the band with both hands in front of you at shoulder height.', 'Pull it apart to the sides and squeeze your shoulder blades.', 'Slowly bring your arms back to the front.'], 'Do not shrug your shoulders. It is a good warm-up before swimming.'],
   },
+  Predkopy: {
+    sk: ['predné stehná', ['Sadni si na stroj, chrbát opri a valec daj nad členky.', 'Vystri kolená a zdvihni valec dopredu a hore.', 'Hore na chvíľu zastav a pomaly ho spusti.'], 'Kolená maj v osi stroja. Zadok sa nedvíha a váha nesmie padať dole.'],
+    en: ['quads', ['Sit on the machine, rest your back and place the pad just above your ankles.', 'Straighten your knees and lift the pad forwards and up.', 'Pause at the top for a moment and lower it slowly.'], 'Line your knees up with the machine pivot. Keep your hips down and do not let the weight drop.'],
+  },
+  Zákopy: {
+    sk: ['zadné stehná', ['Ľahni si na stroj na brucho, kolená kúsok za okrajom lavičky, valec nad pätami.', 'Ohni kolená a pritiahni valec k zadku.', 'Pomaly vystri nohy späť.'], 'Boky drž na lavičke. Na stroji v sede je pohyb rovnaký, len tlačíš valec dole pod seba.'],
+    en: ['hamstrings', ['Lie face down on the machine, knees just past the edge of the bench, pad above your heels.', 'Bend your knees and pull the pad towards your glutes.', 'Slowly straighten your legs again.'], 'Keep your hips on the bench. On a seated machine the movement is the same, you just push the pad down under you.'],
+  },
+  'Fred combo': {
+    sk: ['stehná, zadok, ramená, triceps, biceps', ['Jednoručky drž pri bokoch, urob drep a postav sa.', 'Zdvihni jednoručky k ramenám a urob druhý drep.', 'Pri vstávaní z drepu ich plynulo vytlač nad hlavu a potom spusti späť k bokom.'], 'Celé je to jedno opakovanie. Chrbát drž rovno a hore sa neprehýbaj v krížoch.'],
+    en: ['quads, glutes, shoulders, triceps, biceps', ['Hold the dumbbells at your sides, squat and stand up.', 'Lift the dumbbells to your shoulders and squat again.', 'As you stand up, press them overhead in one smooth movement, then lower them back to your sides.'], 'All of this is one rep. Keep your back flat and do not arch your lower back at the top.'],
+  },
 };
 
 /** Názov z katalógu pre cvik zapísaný po slovensky alebo po anglicky; vlastný cvik vráti undefined. */

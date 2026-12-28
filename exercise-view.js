@@ -1,6 +1,6 @@
 // Malý obrázok cviku a karta s pohyblivým nákresom a popisom.
 import { catalogName, describeExercise } from './exercises.js';
-import { drawFigure, figureView } from './figures.js';
+import { drawFigure, figureView, sequenceTime, smooth } from './figures.js';
 import { tr } from './i18n.js';
 import { h, svg } from './ui.js';
 
@@ -49,11 +49,13 @@ function openExercise(name, onadd) {
 
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return paint(figure, key);
   const start = performance.now();
+  const sequence = sequenceTime(key);
   const frame = (now) => {
     if (!dialog.open) return;
     // Na oboch koncoch pohyb chvíľu postojí.
-    const wave = Math.max(0, Math.min(1, 0.5 - 0.62 * Math.cos((Math.max(0, now - start) / LOOP) * 2 * Math.PI)));
-    paint(figure, key, wave * wave * (3 - 2 * wave));
+    const elapsed = Math.max(0, now - start);
+    const wave = Math.max(0, Math.min(1, 0.5 - 0.62 * Math.cos((elapsed / LOOP) * 2 * Math.PI)));
+    paint(figure, key, sequence ? (elapsed % sequence) / sequence : smooth(wave));
     requestAnimationFrame(frame);
   };
   frame(start);
