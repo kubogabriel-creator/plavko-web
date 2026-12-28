@@ -1,6 +1,7 @@
 // Zásady súkromia, úložisko a podmienky. Keď sa zmení, čo appka ukladá alebo kam čo posiela,
 // treba zmeniť aj tieto texty (v oboch jazykoch) a dátum. Odsek je text, zoznam je pole.
-export const UPDATED = '2026-12-26';
+export const UPDATED = '2026-12-28';
+export const AUTHOR = { name: 'Jakub Gabriel', email: 'kubogabriel@gmail.com' };
 
 export const LEGAL = {
   sk: [

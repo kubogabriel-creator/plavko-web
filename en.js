@@ -122,6 +122,8 @@ export const EN = {
   'Uložiť alebo poslať zálohu': 'Save or send backup', 'Obnoviť zo zálohy': 'Restore from backup', 'Toto nie je záloha z Plavka.': 'This is not a Plavko backup.',
   'Záloha je obnovená. Rekordy v nej: {0}.': 'Backup restored. Records in it: {0}.',
   'Účet': 'Account', 'Pripojený: {0}': 'Connected: {0}', 'Odpojiť účet a zmazať kľúč': 'Disconnect and delete the key', 'Naozaj odpojiť?': 'Really disconnect?',
+  'Autor: {0}': 'Author: {0}', 'Autor a kontakt': 'Author and contact',
+  'Za appku a stránku zodpovedá {0}. S otázkou alebo žiadosťou o svojich údajoch napíš na túto adresu:': '{0} is responsible for the app and this page. Send questions or requests about your data to this address:',
   'O aplikácii': 'About', 'Verzia z {0}': 'Version from {0}', 'Tvoje údaje': 'Your data',
   'Plavko je plavecký denník nad tréningami z Intervals.icu.': 'Plavko is a swimming log built on your Intervals.icu workouts.',
   'Plavko nemá vlastný server, reklamy ani sledovanie. Tréningy a váha sú v Intervals.icu a appka si údaje vymieňa len s ním.': 'Plavko has no server of its own, no ads and no tracking. Workouts and weight are stored in Intervals.icu, the only service the app exchanges data with.',

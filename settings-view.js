@@ -2,7 +2,8 @@ import { connectHelp } from './connect-view.js';
 import { dayKey } from './dates.js';
 import { zoneSettings } from './heart.js';
 import { LANGUAGES, LOCALE, language, setLanguage, tr } from './i18n.js';
-import { legalLink } from './legal-view.js';
+import { contactLink, legalLink } from './legal-view.js';
+import { AUTHOR } from './legal.js';
 import { PDF_PARTS, TEXT_SIZES, THEMES, applyLook, changeSettings, createBackup, getSettings, polarBackup, restoreBackup } from './settings.js';
 import { confirmButton, h, run, shareFile, show, tabs } from './ui.js';
 
@@ -106,6 +107,7 @@ function aboutCard(polar) {
   const version = new Date(document.lastModified).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
   return h('section', { class: 'card' }, h('h2', {}, tr('O aplikácii')),
     h('p', {}, polar ? tr('Plavko je plavecký denník nad tréningami z Polaru.') : tr('Plavko je plavecký denník nad tréningami z Intervals.icu.')),
+    h('p', {}, tr('Autor: {0}', AUTHOR.name)), contactLink(),
     h('p', { class: 'muted' }, tr('Verzia z {0}', version)),
     h('h2', {}, tr('Tvoje údaje')),
     h('p', {}, polar
