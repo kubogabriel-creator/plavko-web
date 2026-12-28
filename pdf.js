@@ -2,7 +2,7 @@
 import { dayKey, fromKey, hours, km, longDate, shortDate, weekday } from './dates.js';
 import { disciplineName } from './disciplines.js';
 import { LOCALE, tr } from './i18n.js';
-import { STROKES, describeSet } from './parser.js';
+import { STROKES } from './parser.js';
 import { PRIORITIES, programOf, raceDates } from './races.js';
 import { formatTime } from './records.js';
 import { GEAR, percent } from './stats.js';
@@ -165,7 +165,7 @@ export async function buildPdf({ range, result, races, records, name, parts }) {
       text(`${weekday(date, 'short')} ${shortDate(date)}  ${training.name}`, LEFT, space);
       if (!parts.sets) continue;
       style(9);
-      const lines = workout ? workout.lines.map(({ set, note }) => (set ? describeSet(set) : note)) : training.text.split('\n');
+      const lines = workout ? workout.lines.map((line) => line.text) : training.text.split('\n');
       for (const line of lines.filter((l) => l.trim())) text(line, LEFT + 4);
     }
   }

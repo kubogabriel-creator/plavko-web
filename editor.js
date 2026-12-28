@@ -3,7 +3,7 @@ import { addDays, dayKey } from './dates.js';
 import { exerciseLink } from './exercise-view.js';
 import { CATALOG, formatGym, isTimed, parseGym } from './gym.js';
 import { decimal, tr } from './i18n.js';
-import { describeSet, parseWorkout } from './parser.js';
+import { parseWorkout } from './parser.js';
 import { load, save } from './storage.js';
 import { back, h, run, show, tabs } from './ui.js';
 
@@ -131,11 +131,9 @@ function swimForm(draft, remember) {
     const workout = parseWorkout(draft.text);
     preview.replaceChildren(
       h('h2', {}, tr('Plavko tomu rozumie takto'), h('span', { class: 'muted' }, `${workout.total} m`)),
-      workout.lines.length ? h('ul', {}, workout.lines.map(({ set, note }) => h('li', {},
-        set ? describeSet(set) : note,
-        !set && h('small', { class: 'warn' }, tr('Nerozpoznané, neráta sa')),
-        set?.needsReview && h('small', { class: 'warn' }, tr('Rozdelenie štýlov je odhad')),
-        set?.leftOut && h('small', { class: 'warn' }, tr('Časť riadku sa neráta, série oddeľ znamienkom +')))))
+      workout.lines.length ? h('ul', {}, workout.lines.map(({ text, sets, unread }) => h('li', {}, text,
+        unread && h('small', { class: 'warn' }, sets.length ? tr('Časť riadku sa neráta, série oddeľ znamienkom +') : tr('Nerozpoznané, neráta sa')),
+        sets.some((set) => set.needsReview) && h('small', { class: 'warn' }, tr('Rozdelenie štýlov je odhad')))))
         : h('p', { class: 'muted' }, tr('Napíš série, napríklad 12x75K packy /i 15')),
       ...(workout.matchesDeclared ? [] : [
         h('p', { class: 'warn' }, tr('V zápise je {0} m, súčet sérií je {1} m.', workout.declaredMeters, workout.meters))]),

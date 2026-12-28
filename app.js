@@ -8,7 +8,7 @@ import { heartCards } from './heart.js';
 import { LEGAL_LINK, showLegal } from './legal-view.js';
 import { LOCALE, language, tr } from './i18n.js';
 import { IntervalsClient } from './intervals.js';
-import { describeSet, formatDuration } from './parser.js';
+import { formatDuration } from './parser.js';
 import { POLAR, PolarClient, connectPolar, savedPolar, takeReturn } from './polar.js';
 import { openStore } from './polar-store.js';
 import { raceCalendar } from './races-view.js';
@@ -460,11 +460,10 @@ function setList(workout) {
     : h('p', { class: 'warn' }, tr('Súčet sérií je {0} m, v zápise je {1} m.', workout.meters, workout.declaredMeters));
   return h('section', { class: 'card' },
     h('h2', {}, tr('Série'), h('span', { class: 'muted' }, tr('{0} m bazén', workout.poolLength))),
-    h('ul', {}, workout.lines.map(({ set, note }) => (set
-      ? h('li', {}, describeSet(set), h('code', {}, set.source),
-        set.needsReview && h('small', { class: 'warn' }, tr('Skontroluj rozdelenie štýlov')),
-        set.leftOut && h('small', { class: 'warn' }, tr('Časť riadku sa neráta, série oddeľ znamienkom +')))
-      : h('li', {}, note, h('small', { class: 'warn' }, tr('Nerozpoznané, neráta sa')))))),
+    h('ul', {}, workout.lines.map(({ text, source, sets, unread }) => h('li', {}, text,
+      text !== source && h('code', {}, source),
+      unread && h('small', { class: 'warn' }, sets.length ? tr('Časť riadku sa neráta, série oddeľ znamienkom +') : tr('Nerozpoznané, neráta sa')),
+      sets.some((set) => set.needsReview) && h('small', { class: 'warn' }, tr('Skontroluj rozdelenie štýlov'))))),
     total);
 }
 
