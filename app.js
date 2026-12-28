@@ -462,7 +462,8 @@ function setList(workout) {
     h('h2', {}, tr('Série'), h('span', { class: 'muted' }, tr('{0} m bazén', workout.poolLength))),
     h('ul', {}, workout.lines.map(({ set, note }) => (set
       ? h('li', {}, describeSet(set), h('code', {}, set.source),
-        set.needsReview && h('small', { class: 'warn' }, tr('Skontroluj rozdelenie štýlov')))
+        set.needsReview && h('small', { class: 'warn' }, tr('Skontroluj rozdelenie štýlov')),
+        set.leftOut && h('small', { class: 'warn' }, tr('Časť riadku sa neráta, série oddeľ znamienkom +')))
       : h('li', {}, note, h('small', { class: 'warn' }, tr('Nerozpoznané, neráta sa')))))),
     total);
 }

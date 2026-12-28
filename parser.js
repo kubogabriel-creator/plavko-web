@@ -1,5 +1,4 @@
 // Číta voľný zápis tréningu z popisu v Intervals.icu.
-// Rovnaké pravidlá ako PlavkoCore/WorkoutParser.swift; pri zmene uprav oboje.
 import { tr } from './i18n.js';
 import { getSettings } from './settings.js';
 
@@ -83,25 +82,22 @@ export function parseWorkout(text) {
       continue;
     }
 
-    for (let open; (open = line.match(/^(\d+)\s*x\s*\(\s*/i));) {
-      groups.push(Math.max(Number(open[1]), 1));
-      line = line.slice(open[0].length);
-    }
-    const count = (char) => line.split(char).length - 1;
-    const closed = Math.min(Math.max(count(')') - count('('), 0), groups.length);
-
-    if (!/^[) ]*$/.test(line)) {
+    const pieces = splitLine(line, groups.length > 0);
+    const single = pieces.filter((piece) => piece.text).length === 1;
+    for (const piece of pieces) {
+      if (piece.open) groups.push(piece.open);
+      if (piece.close) groups.pop();
+      if (!piece.text) continue;
       const rounds = groups.reduce((a, b) => a * b, blockRounds);
-      const set = parseSet(line, source, rounds);
+      const set = parseSet(piece.text, source, rounds);
       if (set) {
         for (const item of blockEquipment) if (!set.equipment.includes(item)) set.equipment.push(item);
         result.lines.push({ set });
         blockHasSets = true;
       } else {
-        result.lines.push({ note: source });
+        result.lines.push({ note: single ? source : piece.text });
       }
     }
-    groups.length -= closed;
   }
 
   result.sets = result.lines.flatMap((line) => line.set ?? []);
@@ -169,6 +165,106 @@ function parseHeader(line) {
   return { pool, meters: null, rest: words.join(' ') };
 }
 
+const SET_START = /^(?:(\d{1,3})\s*[x*]\s*)?(\d{2,5})(?![\d'.,:])\s?([a-z]*)/i;
+const GROUP_START = /^(?:(\d{1,3})\s*[x*]\s*|(\d)\s*)?\(/i; // „400 (100K+100Z)“ je séria, nie násobok
+
+/**
+ * Rozdelí riadok na série a zátvorky: „2x(300K + 2x150K)“ je otvorenie ×2, dve série a zatvorenie.
+ * Rozpis jednej série („100 25K+75Z“, „4x100 (50K 50Z)“) nechá pohromade.
+ */
+function splitLine(input, insideGroup) {
+  // „(300K + 200Z) x2“ je to isté ako „2x(300K + 200Z)“.
+  const line = input.replace(/^\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*x\s*(\d{1,3})$/i, '$2x($1)');
+  const pieces = [];
+  let depth = insideGroup ? 1 : 0; // zátvorky s násobkom
+  let inner = 0;                   // zátvorky vnútri jednej série
+  let text = '';
+  const flush = () => {
+    const trimmed = text.replace(/^[\s+,;]+|[\s+,;]+$/g, '');
+    if (trimmed) pieces.push({ text: trimmed });
+    text = '';
+  };
+  for (let i = 0; i < line.length;) {
+    const rest = line.slice(i);
+    const boundary = !text.trim() || /[\s+,;]$/.test(text);
+    if (!inner && boundary) {
+      const group = rest.match(GROUP_START);
+      if (group && (!text.trim() || ((group[1] ?? group[2]) && /[+,;]\s*$/.test(text)))) {
+        flush();
+        pieces.push({ open: Math.max(Number(group[1] ?? group[2] ?? 1), 1) });
+        depth++;
+        i += group[0].length;
+        continue;
+      }
+      const next = rest.match(SET_START);
+      if (next && text.trim() && (startsNewSet(text, next, depth > 0)
+        || (depth && /^[\d ]+$/.test(text) && /^[\d ]+(?:[+,;)]|$)/.test(rest)))) flush();
+      if (next) {
+        // Celé číslo naraz, aby sa „150“ nečítalo znova ako „50“.
+        const head = next[0].slice(0, next[0].length - next[3].length);
+        text += head;
+        i += head.length;
+        continue;
+      }
+    }
+    const char = line[i++];
+    if (char === '(') inner++;
+    if (char === ')') {
+      if (inner) inner--;
+      else {
+        flush();
+        if (depth) { pieces.push({ close: true }); depth--; }
+        continue;
+      }
+    }
+    text += char;
+  }
+  flush();
+  return pieces;
+}
+
+/** Je `next` ďalšia séria, alebo len rozpis série v `before`? */
+function startsNewSet(before, next, insideGroup) {
+  const head = before.trim().match(SET_START);
+  if (!head) return /[+,;]\s*$/.test(before);
+  const separator = before.match(/[+,;]?\s*$/)[0].trim();
+  const amount = Number(next[1] ?? 1) * Number(next[2]);
+  const distance = Number(head[2]);
+  const total = Number(head[1] ?? 1) * distance;
+  const body = before.trim().slice(head[0].length - head[3].length);
+  const numbers = amounts(separator === '+' ? body.split(',').at(-1) : body);
+  const sum = numbers.reduce((a, b) => a + b, 0);
+
+  if (separator === '+') {
+    if (!sum) return true;                                   // 300K + 200Z
+    if (sum + amount === distance || sum + amount === total) return false; // 100 25K+75Z
+    const complete = numbers.length > 1 && distance % sum === 0;
+    return complete || total % (sum + amount) !== 0;         // 100 50K 50Z + 200
+  }
+  if (separator) return Boolean((next[1] || meaningOf(next[3])?.stroke) && !sum && meaningOf(head[3])?.stroke);
+  // Bez oddeľovača len v zátvorke: „2x(300K 2x150K)“, „3x(100K 100Z)“, „2x(200 100)“.
+  if (!insideGroup || sum) return false;
+  return Boolean(next[1] || (meaningOf(head[3])?.stroke && meaningOf(next[3])?.stroke));
+}
+
+/** Metre napísané v rozpise série, bez časov, intervalov a „po 50“. */
+function amounts(text) {
+  const clean = text.replace(/[/@']\s*i?\s*'?\d+(?:[:']\d+)?|\d+[:']\d+(?:[.,]\d+)?|\bpo\s*\d+/gi, ' ');
+  return [...clean.matchAll(/(?:\b(\d{1,3})\s*[x*]\s*)?\b(\d{2,5})(?!\d)/gi)].map(([, n, m]) => Number(n ?? 1) * Number(m));
+}
+
+function meaningOf(word) {
+  const key = word.toLowerCase();
+  return SHORT.get(key) ?? LONG.get(closest(key, [...LONG.keys()].sort()));
+}
+
+/** Zostala v rozpise vzdialenosť, ktorá do série nepatrí a neráta sa? */
+function leavesOutMeters(body, total) {
+  if (/\d\s*x\s*\(/i.test(body)) return true;
+  return [...body.matchAll(/\b(\d{1,3})\s*[x*]\s*(\d{2,5})|\b(\d{2,5})(?=[a-z])/gi)]
+    .some(([, n, m, plain]) => (plain ? Number(plain) > total : total % (Number(n) * Number(m)) !== 0));
+}
+
 function parseSet(line, source, rounds) {
   let repetitions = 1;
   let match = line.match(/^(\d{1,3})\s*[x*]\s*(\d{2,5})/i);
@@ -182,12 +278,14 @@ function parseSet(line, source, rounds) {
   }
   if (!repetitions || distance < 10 || distance % 5) return null;
 
-  const { marks, kicksWholeLine, swims, ambiguousMeter, ...details } = readDetails(line.slice(match[0].length));
+  const body = line.slice(match[0].length);
+  const { marks, kicksWholeLine, swims, ambiguousMeter, ...details } = readDetails(body);
   const meters = repetitions * distance * rounds;
   const { shares, estimated } = strokeShares(
     { marks, kicksWholeLine, swims, ambiguousMeter, tags: details.tags }, repetitions, distance);
   return {
     source, repetitions, distance, rounds, meters, ...details, needsReview: estimated,
+    leftOut: leavesOutMeters(body, repetitions * distance),
     shares: shares.map(({ stroke, kick, fraction }) => ({ stroke, kick, meters: fraction * meters })),
   };
 }
@@ -232,7 +330,7 @@ function readDetails(input) {
       out.marks.push({ amount, stroke: 'free', kick: false, breathing: true });
       continue;
     }
-    const meaning = SHORT.get(word) ?? LONG.get(closest(word, [...LONG.keys()].sort()));
+    const meaning = meaningOf(word);
     if (!meaning) continue;
     if (meaning.stroke) out.marks.push({ amount, stroke: meaning.stroke, kick: meaning.kick });
     if (meaning.word === 'kick') out.kicksWholeLine = true;
@@ -294,6 +392,7 @@ function strokeShares({ marks, kicksWholeLine, swims, ambiguousMeter, tags }, re
 function normalize(text) {
   return text.normalize('NFD').replace(/\p{M}/gu, '')
     .replace(/[’‘′`´]/g, "'").replace(/…|\.{2,}/g, ' ').replace(/×/g, 'x')
+    .replace(/[[{]/g, '(').replace(/[\]}]/g, ')')
     .replace(/\s+/g, ' ').trim();
 }
 

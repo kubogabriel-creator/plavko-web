@@ -39,6 +39,7 @@ export const EN = {
   'Uložiť do Intervals.icu': 'Save to Intervals.icu', 'Doplň aspoň trvanie, metre alebo obsah tréningu.': 'Add at least a duration, metres or the workout content.',
   'V tento deň už máš: {0}. Ak ide o ten istý tréning, uprav radšej ten, aby sa nerátal dvakrát.': 'You already have on this day: {0}. If it is the same workout, edit that one instead so it is not counted twice.',
   'Plavko tomu rozumie takto': 'How Plavko reads it', 'Rozdelenie štýlov je odhad': 'The stroke split is an estimate',
+  'Časť riadku sa neráta, série oddeľ znamienkom +': 'Part of this line is not counted, separate sets with +',
   'Napíš série, napríklad 12x75K packy /i 15': 'Write your sets, for example 12x75 free paddles /i 15',
   'V zápise je {0} m, súčet sérií je {1} m.': 'The description says {0} m, the sets add up to {1} m.',
   'Bicykel': 'Cycling', 'Beh': 'Running', 'Veslovanie': 'Rowing', 'Eliptický trenažér': 'Elliptical', 'Chôdza': 'Walking', 'Iné': 'Other',

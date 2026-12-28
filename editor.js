@@ -134,7 +134,8 @@ function swimForm(draft, remember) {
       workout.lines.length ? h('ul', {}, workout.lines.map(({ set, note }) => h('li', {},
         set ? describeSet(set) : note,
         !set && h('small', { class: 'warn' }, tr('Nerozpoznané, neráta sa')),
-        set?.needsReview && h('small', { class: 'warn' }, tr('Rozdelenie štýlov je odhad')))))
+        set?.needsReview && h('small', { class: 'warn' }, tr('Rozdelenie štýlov je odhad')),
+        set?.leftOut && h('small', { class: 'warn' }, tr('Časť riadku sa neráta, série oddeľ znamienkom +')))))
         : h('p', { class: 'muted' }, tr('Napíš série, napríklad 12x75K packy /i 15')),
       ...(workout.matchesDeclared ? [] : [
         h('p', { class: 'warn' }, tr('V zápise je {0} m, súčet sérií je {1} m.', workout.declaredMeters, workout.meters))]),
