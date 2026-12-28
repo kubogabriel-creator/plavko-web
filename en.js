@@ -22,7 +22,7 @@ export const EN = {
   'Pocit': 'Feel', 'Náročnosť': 'Effort', 'nezadané': 'not set', 'Ukladám…': 'Saving…', 'Neuložené: {0}': 'Not saved: {0}',
   'výborný': 'great', 'dobrý': 'good', 'normálny': 'normal', 'slabý': 'poor', 'veľmi slabý': 'very poor',
   'veľmi ľahké': 'very easy', 'ľahké': 'easy', 'stredné': 'moderate', 'ťažké': 'hard', 'veľmi ťažké': 'very hard', 'maximum': 'maximum',
-  'Série': 'Sets', '{0} m bazén': '{0} m pool', 'Súčet sérií: {0} m': 'Sum of sets: {0} m',
+  'Série': 'Sets', '{0} m bazén': '{0} m pool', 'spolu {0} m': 'total {0} m', 'Súčet sérií: {0} m': 'Sum of sets: {0} m',
   'Súčet sérií je {0} m, v zápise je {1} m.': 'The sets add up to {0} m, the description says {1} m.',
   'Skontroluj rozdelenie štýlov': 'Check the stroke split', 'Nerozpoznané, neráta sa': 'Not recognised, not counted',
   'Cviky': 'Exercises', 'cviky: {0} · série: {1}': 'exercises: {0} · sets: {1}', 'Úseky z hodiniek ({0})': 'Laps from the watch ({0})',
@@ -115,7 +115,7 @@ export const EN = {
   'súhrn výskumov so súťažnými športovcami': 'a review of studies with competitive athletes',
   // Nastavenia
   'Vzhľad': 'Appearance', 'Tmavý': 'Dark', 'Svetlý': 'Light', 'Veľkosť písma': 'Text size', 'Normálne': 'Normal', 'Väčšie': 'Larger', 'Najväčšie': 'Largest',
-  'Predvolený bazén': 'Default pool', 'Použije sa, keď bazén nenapíšeš do popisu (napríklad „p25“).': 'Used when the description does not name the pool (for example “p25”).',
+  'Predvolený bazén': 'Default pool', 'Je predvolený pri novom tréningu a použije sa aj tam, kde bazén v popise nie je.': 'Preselected for a new workout, and used wherever the description does not name the pool.',
   'Meno v hlavičke': 'Name in the header', 'Graf objemu': 'Volume chart', 'Zoznam tréningov': 'List of workouts', 'Série a cviky v tréningoch': 'Sets and exercises in workouts',
   'Prenos medzi zariadeniami': 'Sync between devices', 'Preniesť teraz': 'Sync now', 'Naposledy prenesené {0}.': 'Last synced {0}.', 'Zatiaľ neprenesené.': 'Not synced yet.',
   'Preteky, rekordy, zóny, predvolený bazén a nastavenia PDF sa prenášajú samé cez poznámku „Plavko“ v Intervals.icu (1. 1. 2020). Môže ju vidieť aj tréner s prístupom k tvojmu kalendáru.': 'Races, records, zones, the default pool and PDF settings sync automatically through a note called “Plavko” in Intervals.icu (1 Jan 2020). A coach with access to your calendar may see it too.',

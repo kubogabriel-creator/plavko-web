@@ -2,7 +2,7 @@
 import { parseGym } from './gym.js';
 import { tr } from './i18n.js';
 import { isRace, raceFrom } from './races.js';
-import { parseWorkout } from './parser.js';
+import { isOnlyPool, parseWorkout } from './parser.js';
 
 export class IntervalsError extends Error {
   constructor(message, { invalidKey = false } = {}) {
@@ -260,7 +260,8 @@ export function mergeTrainings(all, events) {
     const manual = pairs.get(activity);
     const fromPlan = !manual && activity?.type === 'Workout' && !activity.description?.trim() && event;
     const kind = kinds.get(fromPlan ? event : main);
-    const text = activity?.description?.trim() || manual?.description?.trim() || event?.description?.trim() || '';
+    const texts = [activity, manual, event].map((item) => item?.description?.trim()).filter(Boolean);
+    const text = texts.find((item) => !isOnlyPool(item)) ?? texts[0] ?? ''; // samotný bazén nesmie skryť série z plánu
     const workout = kind === 'swim' && text ? parseWorkout(text) : null;
     // Popis má prednosť pred hodinkami, tie vzdialenosť často nepošlú.
     const distance = workout?.total || Math.round(manual?.distance || activity?.distance || 0);

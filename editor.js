@@ -4,7 +4,8 @@ import { exerciseLink } from './exercise-view.js';
 import { CATALOG, formatGym, isTimed, parseGym } from './gym.js';
 import { decimal, tr } from './i18n.js';
 import { isRecorded } from './intervals.js';
-import { parseWorkout } from './parser.js';
+import { parseWorkout, withPool } from './parser.js';
+import { getSettings } from './settings.js';
 import { load, save } from './storage.js';
 import { back, h, run, show, tabs } from './ui.js';
 
@@ -18,7 +19,7 @@ export const newDraft = (kind = 'swim') => {
   const now = new Date();
   return {
     kind, id: null, day: dayKey(now), time: `${String(now.getHours()).padStart(2, '0')}:00`,
-    minutes: '', meters: '', cardio: 'Ride', text: '', gym: { exercises: [], notes: [] }, planned: false,
+    minutes: '', meters: '', pool: null, cardio: 'Ride', text: '', gym: { exercises: [], notes: [] }, planned: false,
   };
 };
 export const draftOf = (training) => ({
@@ -119,7 +120,7 @@ export function showEditor({ client, draft, training = null, sameDay = async () 
     event.preventDefault();
     run(submit, status, async () => {
       const text = draft.kind === 'gym' ? formatGym(draft.gym) : draft.text.trim();
-      if (training) await client.updateText(training, text);
+      if (training) await client.updateText(training, draft.pool ? describe(draft, text) : text);
       else if (recording) await saveToRecording(client, recording, draft, text);
       else await client.create(newTraining(draft, text, plannedBox.checked));
       clearDraft();
@@ -135,15 +136,21 @@ export function showEditor({ client, draft, training = null, sameDay = async () 
   checkDay();
 }
 
+/** Popis na uloženie; pri plávaní je v ňom aj bazén, aby ho videl aj tréner. */
+function describe(draft, text) {
+  if (draft.kind !== 'swim' || parseWorkout(text).poolNamed) return text;
+  return withPool(text, draft.pool ?? getSettings().pool);
+}
+
 /** Zapíše nový tréning k záznamu zo snímača, ktorý má presný začiatok a koniec. */
 async function saveToRecording(client, recording, draft, text) {
   const meters = draft.kind === 'swim' && Number(draft.meters);
-  const description = text || (meters ? `${meters} m` : '');
+  const description = text || (meters ? tr('spolu {0} m', meters) : '');
   const type = { gym: 'WeightTraining', cardio: draft.cardio }[draft.kind];
   const retype = type && recording.activity.type === 'Workout';
   if (!description && !retype) throw new Error(tr('Doplň metre alebo obsah tréningu.'));
   if (retype) await client.setType(recording, type);
-  if (description) await client.updateText(recording, description);
+  if (description) await client.updateText(recording, describe(draft, description));
 }
 
 function newTraining(draft, text, planned) {
@@ -153,7 +160,7 @@ function newTraining(draft, text, planned) {
   const [type, name] = {
     swim: ['Swim', tr('Plávanie')], gym: ['WeightTraining', 'Gym'], cardio: [draft.cardio, CARDIO[draft.cardio]],
   }[draft.kind];
-  return { planned, type, name, start: `${draft.day}T${draft.time}:00`, seconds, meters, text };
+  return { planned, type, name, start: `${draft.day}T${draft.time}:00`, seconds, meters, text: describe(draft, text) };
 }
 
 function textArea(draft, remember, label, onchange = () => {}) {
@@ -166,8 +173,20 @@ function textArea(draft, remember, label, onchange = () => {}) {
 /** Text sérií s okamžitým náhľadom, ako ho Plavko prečíta. */
 function swimForm(draft, remember) {
   const preview = h('div', { class: 'card', role: 'status' });
+  // Bazén napísaný v sériách má prednosť, voľba len zmení text.
+  const pools = tabs(tr('Bazén'), { 25: tr('{0} m bazén', 25), 50: tr('{0} m bazén', 50) }, '', (value) => {
+    draft.pool = Number(value);
+    if (parseWorkout(draft.text).poolNamed) {
+      draft.text = withPool(draft.text, draft.pool);
+      series.querySelector('textarea').value = draft.text;
+    }
+    remember();
+    refresh();
+  });
   const refresh = () => {
     const workout = parseWorkout(draft.text);
+    const pool = workout.poolNamed ? workout.poolLength : draft.pool ?? workout.poolLength;
+    [25, 50].forEach((value, i) => pools.children[i].setAttribute('aria-pressed', String(value === pool)));
     preview.replaceChildren(
       h('h2', {}, tr('Plavko tomu rozumie takto'), h('span', { class: 'muted' }, `${workout.total} m`)),
       workout.lines.length ? h('ul', {}, workout.lines.map(({ text, sets, unread }) => h('li', {}, text,
@@ -178,8 +197,9 @@ function swimForm(draft, remember) {
         h('p', { class: 'warn' }, tr('V zápise je {0} m, súčet sérií je {1} m.', workout.declaredMeters, workout.meters))]),
     );
   };
+  const series = textArea(draft, remember, tr('Série'), refresh);
   refresh();
-  return h('div', { class: 'form' }, textArea(draft, remember, tr('Série'), refresh), preview);
+  return h('div', { class: 'form' }, pools, series, preview);
 }
 
 function gymForm(draft, redraw, remember) {

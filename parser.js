@@ -46,7 +46,7 @@ const HEADER_WORDS = [
 ];
 
 export function parseWorkout(text) {
-  const result = { poolLength: getSettings().pool, declaredMeters: null, lines: [] };
+  const result = { poolLength: getSettings().pool, poolNamed: false, declaredMeters: null, lines: [] };
   const groups = [];            // otvorené zátvorky `3x (`: násobok a série v nich
   let blockRounds = 1;          // násobok po riadku `X2`
   let blockHasSets = false;
@@ -83,14 +83,14 @@ export function parseWorkout(text) {
     // „18.6. 15:30 - 25m“, „8:45 - swim“: dátum alebo čas, nie séria.
     if (/^(?:\d{1,2}\.\s?\d{1,2}\.(?!\d)|\d{1,2}:\d{2}(?!\d))/.test(line)) {
       const pool = line.match(/\b(25|50)\s*m\b/i);
-      if (pool) result.poolLength = Number(pool[1]);
+      if (pool) Object.assign(result, { poolLength: Number(pool[1]), poolNamed: true });
       info(source);
       continue;
     }
 
     const header = parseHeader(line);
     if (header) {
-      if (header.pool) result.poolLength = header.pool;
+      if (header.pool) Object.assign(result, { poolLength: header.pool, poolNamed: true });
       if (header.meters) result.declaredMeters = header.meters;
       if (!header.rest) { info(source); continue; }
       line = header.rest;
@@ -143,6 +143,19 @@ export function parseWorkout(text) {
   result.matchesDeclared = !result.sets.length || result.total === result.meters;
   return result;
 }
+
+const POOL_NAME = /\bp(?:25|50)\b|\b(?:25|50)\s*m?\s*(?:pool|baz(?:e\u0301?|é)n)/i;
+const DATED_POOL = /^(\s*(?:\d{1,2}\.\s?\d{1,2}\.(?!\d)|\d{1,2}:\d{2}(?!\d)).*?\b)(?:25|50)(?=\s*m\b)/i;
+
+/** Zapíše bazén do popisu: prepíše ten, čo v ňom už je, inak pridá prvý riadok „25 m bazén“. */
+export function withPool(text, pool) {
+  if (!parseWorkout(text).poolNamed) return [tr('{0} m bazén', pool), text].filter(Boolean).join('\n');
+  const rename = (name) => name.replace(/25|50/, pool);
+  return text.split('\n').map((line) => (POOL_NAME.test(line) ? line.replace(POOL_NAME, rename) : line.replace(DATED_POOL, `$1${pool}`))).join('\n');
+}
+
+/** Popis, v ktorom je len bazén a žiadny obsah tréningu. */
+export const isOnlyPool = (text) => POOL_NAME.test(text) && !text.replace(POOL_NAME, '').trim();
 
 /** Rozpis bez zátvorky dostane zátvorku: „600 100Kn 100K plutvy“ → „600 (100Kn + 100K) plutvy“. */
 function bracketSplit(text) {

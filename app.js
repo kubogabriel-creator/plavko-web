@@ -462,7 +462,8 @@ function setList(workout) {
     : h('p', { class: 'warn' }, tr('Súčet sérií je {0} m, v zápise je {1} m.', workout.meters, workout.declaredMeters));
   return h('section', { class: 'card' },
     h('h2', {}, tr('Série'), h('span', { class: 'muted' }, tr('{0} m bazén', workout.poolLength))),
-    h('ul', {}, workout.lines.map(({ text, source, sets, unread }) => h('li', {}, text,
+    // Riadok, ktorý hovorí len to isté čo nadpis, sa neopakuje.
+    h('ul', {}, workout.lines.filter(({ text }) => text !== tr('{0} m bazén', workout.poolLength)).map(({ text, source, sets, unread }) => h('li', {}, text,
       text !== source && h('code', {}, source),
       unread && h('small', { class: 'warn' }, sets.length ? tr('Časť riadku sa neráta, série oddeľ znamienkom +') : tr('Nerozpoznané, neráta sa')),
       sets.some((set) => set.needsReview) && h('small', { class: 'warn' }, tr('Skontroluj rozdelenie štýlov'))))),

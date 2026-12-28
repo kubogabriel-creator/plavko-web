@@ -27,7 +27,7 @@ export function showSettings({ nav, client, athlete, disconnect, sync }) {
       tabs(tr('Veľkosť písma'), TEXT_SIZES, settings.text, (text) => change({ text }))),
     h('section', { class: 'card' }, h('h2', {}, tr('Predvolený bazén')),
       tabs(tr('Predvolený bazén'), { 25: '25 m', 50: '50 m' }, String(settings.pool), (pool) => change({ pool: Number(pool) })),
-      h('p', { class: 'muted' }, tr('Použije sa, keď bazén nenapíšeš do popisu (napríklad „p25“).'))),
+      h('p', { class: 'muted' }, tr('Je predvolený pri novom tréningu a použije sa aj tam, kde bazén v popise nie je.'))),
     pdfCard(settings, athlete),
     zoneSettings(client.polar),
     !client.polar && syncCard(sync),
