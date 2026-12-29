@@ -106,7 +106,7 @@ function aboutCard(polar) {
   // Čas nasadenia stránky z hlavičky Last-Modified, takže verziu netreba nikde prepisovať.
   const version = new Date(document.lastModified).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
   return h('section', { class: 'card' }, h('h2', {}, tr('O aplikácii')),
-    h('p', {}, tr('Plavko je denník pre plavcov. Máš v ňom tréningy, štatistiky, rekordy aj preteky a súhrn si stiahneš v PDF.')),
+    h('p', {}, tr('Plavko je denník pre plavcov.')),
     h('p', {}, tr('Autor: {0}', AUTHOR.name)), contactLink(),
     h('p', { class: 'muted' }, tr('Verzia z {0}', version)),
     h('h2', {}, tr('Tvoje údaje')),

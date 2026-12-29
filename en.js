@@ -127,7 +127,7 @@ export const EN = {
   'Účet': 'Account', 'Pripojený: {0}': 'Connected: {0}', 'Odpojiť účet a zmazať kľúč': 'Disconnect and delete the key', 'Naozaj odpojiť?': 'Really disconnect?',
   'Autor: {0}': 'Author: {0}', 'Autor a kontakt': 'Author and contact',
   'Za appku a stránku zodpovedá {0}. S otázkou alebo žiadosťou o svojich údajoch napíš na túto adresu:': '{0} is responsible for the app and this page. Send questions or requests about your data to this address:',
-  'Plavko je denník pre plavcov. Máš v ňom tréningy, štatistiky, rekordy aj preteky a súhrn si stiahneš v PDF.': 'Plavko is a log for swimmers. It has your workouts, statistics, records and races, and you can download a summary as a PDF.',
+  'Plavko je denník pre plavcov.': 'Plavko is a log for swimmers.',
   'O aplikácii': 'About', 'Verzia z {0}': 'Version from {0}', 'Tvoje údaje': 'Your data',
   'Plavko nemá vlastný server, reklamy ani sledovanie. Tréningy a váha sú v Intervals.icu a appka si údaje vymieňa len s ním.': 'Plavko has no server of its own, no ads and no tracking. Workouts and weight are stored in Intervals.icu, the only service the app exchanges data with.',
   'API kľúč zostáva v tomto zariadení. PDF aj záloha vznikajú priamo v ňom a odídu, len keď ich niekomu pošleš.': 'The API key stays on this device. PDFs and backups are created on it and leave only when you send them to someone.',
