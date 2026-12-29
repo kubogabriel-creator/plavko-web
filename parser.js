@@ -26,6 +26,7 @@ const LONG = new Map(Object.entries({
   plutvy: gear('fins'), plutvami: gear('fins'), packy: gear('paddles'), packami: gear('paddles'),
   lopatky: gear('paddles'), paddles: gear('paddles'), osmicka: gear('pullBuoy'), osmicky: gear('pullBuoy'),
   osmickou: gear('pullBuoy'), pullbuoy: gear('pullBuoy'), snorchel: gear('snorkel'), snorkel: gear('snorkel'),
+  guma: gear('band'), gumou: gear('band'), gumy: gear('band'), gumicka: gear('band'), gumickou: gear('band'),
   doska: gear('board'), doskou: gear('board'), suited: gear('raceSuit'), suit: gear('raceSuit'),
   drill: tag('drill'), technika: tag('drill'), volne: tag('easy'), lahko: tag('easy'), rychlo: tag('fast'),
   rozplavanie: tag('warmUp'), vyplavanie: tag('coolDown'),
@@ -443,6 +444,25 @@ function parseSet(line, rounds) {
   };
 }
 
+const COUNTED = ['po', 'na', 'do', 'i', 'kazdych', 'nadych', 'dych', 'rpe', 'zona', 'tempo']; // „nádych 8“ nie je osmička
+
+/** Samotná 8 pri pomôckach, pažiach alebo na konci zápisu je osmička: „packy 8 guma“ → „packy osmicka guma“. */
+function eightAsPullBuoy(text) {
+  const isGear = (word) => Boolean(word) && (['male', 'paze', 'pazami', 'ruky', 'rukami'].includes(word.toLowerCase()) || Boolean(meaningOf(word)?.equipment));
+  // „8 packy 8 swim“ alebo „4 K 8 Z“ sú počty opakovaní.
+  if ((text.match(/(?<![\d.,:'/\-])\b\d{1,2}\s+(?=[a-z])/gi) ?? []).length > 1) return text;
+  return text.replace(/(?<![\w.,:'"\/\-*])8(?![\w.,:'"\/\-*])(?!\s*[x*])/g, (all, index) => {
+    const before = text.slice(0, index);
+    if (/\d\s+$/.test(before)) return all;
+    const previous = before.match(/([a-z]+)\s*\+?\s*$/i)?.[1];
+    const after = text.slice(index + 1);
+    const next = after.match(/^\s*\+?\s*([a-z]+)/i)?.[1];
+    if (COUNTED.includes(previous?.toLowerCase())) return all;
+    const alone = /^\s*(?:$|[+,;()/@])/.test(after);
+    return alone || isGear(next) || (isGear(previous) && (!next || meaningOf(next))) ? 'osmicka' : all;
+  });
+}
+
 /** Zvyšok riadku za vzdialenosťou: štýly, pomôcky, intervaly, časy. */
 function readDetails(input, distance = 0) {
   const out = {
@@ -478,6 +498,8 @@ function readDetails(input, distance = 0) {
   });
 
   take(/(?<![\d.,:+])([2-9]\d)[.,](\d{1,2})(?![\d+])/g, (_, a, b) => out.times.push(Number(`${a}.${b}`))); // 58.4
+
+  text = eightAsPullBuoy(text);
 
   let small = false;
   let last = null; // posledný štýl a kde sa skončil

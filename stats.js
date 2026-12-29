@@ -1,8 +1,24 @@
 import { dayKey } from './dates.js';
 import { tr } from './i18n.js';
 
+/** Pomôcky na paže; série sa delia podľa celej kombinácie, každý meter patrí len do jednej. */
+const ARMS = { paddles: tr('packy'), pullBuoy: tr('osmička'), smallPaddles: tr('malé packy'), band: tr('guma') };
+const comboKey = (equipment) => Object.keys(ARMS).filter((item) => equipment.includes(item)).join('+');
+
+function comboNames() {
+  const items = Object.keys(ARMS);
+  const names = {};
+  for (let mask = 1; mask < 2 ** items.length; mask++) {
+    const combo = items.filter((_, i) => mask & (1 << i));
+    const name = combo.map((item) => ARMS[item]).join(' + ');
+    names[comboKey(combo)] = name[0].toUpperCase() + name.slice(1);
+  }
+  return names;
+}
+
 export const GEAR = {
-  pullBuoy: tr('Ruky s osmičkou'), paddles: tr('Packy'), smallPaddles: tr('Malé packy'),
+  ...comboNames(), paddles: tr('Iba packy'), pullBuoy: tr('Iba osmička (paže)'),
+  smallPaddles: tr('Iba malé packy'), band: tr('Iba guma'),
   kickFins: tr('Nohy s plutvami'), kick: tr('Nohy bez plutiev'), snorkel: tr('Šnorchel'),
 };
 
@@ -26,9 +42,9 @@ export function summarize(trainings) {
         if (share.kick) kicked += share.meters;
       }
       add(sum.gear, set.equipment.includes('fins') ? 'kickFins' : 'kick', kicked);
-      for (const item of ['pullBuoy', 'paddles', 'smallPaddles', 'snorkel']) {
-        if (set.equipment.includes(item)) add(sum.gear, item, set.meters);
-      }
+      const combo = comboKey(set.equipment);
+      if (combo) add(sum.gear, combo, set.meters);
+      if (set.equipment.includes('snorkel')) add(sum.gear, 'snorkel', set.meters);
     }
   }
   return sum;

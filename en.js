@@ -29,7 +29,7 @@ export const EN = {
   'prestávka': 'rest', 'tep {0}': 'HR {0}',
   // Zápis sérií
   'kraul': 'freestyle', 'znak': 'backstroke', 'prsia': 'breaststroke', 'motýlik': 'butterfly', 'polohové': 'IM', 'nohy': 'kick',
-  'plutvy': 'fins', 'packy': 'paddles', 'malé packy': 'small paddles', 'osmička': 'pull buoy', 'šnorchel': 'snorkel', 'doska': 'kickboard',
+  'plutvy': 'fins', 'packy': 'paddles', 'malé packy': 'small paddles', 'osmička': 'pull buoy', 'guma': 'band', 'šnorchel': 'snorkel', 'doska': 'kickboard',
   'pretekárske plavky': 'race suit', 'rozplávanie': 'warm-up', 'vyplávanie': 'cool-down', 'voľne': 'easy', 'technika': 'drill',
   'pretekové tempo': 'race pace', 'rýchlo': 'fast', 'dýchanie {0}': 'breathing {0}', 'štart každých {0}': 'every {0}',
   'prestávka {0}': 'rest {0}', 'časy {0}': 'times {0}',
@@ -78,7 +78,7 @@ export const EN = {
   'Vlani v rovnakom období: {0} km ({1} %). Sivé stĺpce sú minulý rok.': 'Same period last year: {0} km ({1} %). Grey bars are last year.',
   'Z rovnakého obdobia vlani tu nie sú žiadne plávania.': 'There are no swims from the same period last year.',
   'Štýly': 'Strokes', 'V tomto období nemajú plávania zapísané série.': 'Swims in this period have no sets written down.', 'Pomôcky a nohy': 'Gear and kick',
-  'Ruky s osmičkou': 'Pull buoy', 'Packy': 'Paddles', 'Malé packy': 'Small paddles', 'Nohy s plutvami': 'Kick with fins', 'Nohy bez plutiev': 'Kick without fins', 'Šnorchel': 'Snorkel',
+  'Iba packy': 'Paddles only', 'Iba osmička (paže)': 'Pull buoy only', 'Iba malé packy': 'Small paddles only', 'Iba guma': 'Band only', 'Nohy s plutvami': 'Kick with fins', 'Nohy bez plutiev': 'Kick without fins', 'Šnorchel': 'Snorkel',
   'Počítané zo zapísaných sérií ({0} km).': 'Based on the sets you wrote down ({0} km).', 'Časy v tréningu': 'Training times', 'Úsek': 'Distance', 'najlepší z {0}': 'best of {0}',
   'Časy, ktoré si dopísal k sériám. Najrýchlejší je zvýraznený.': 'Times you added to your sets. The fastest one is in bold.',
   'Súhrn v PDF': 'PDF summary', 'Vytvoriť PDF': 'Create PDF', 'Uložiť alebo poslať PDF': 'Save or send PDF', 'Stiahnuť PDF': 'Download PDF',

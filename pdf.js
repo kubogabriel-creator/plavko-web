@@ -120,7 +120,7 @@ export async function buildPdf({ range, result, races, records, name, parts }) {
     for (const [key, meters] of rows) {
       const share = meters / summary.parsedMeters;
       style(10); doc.text(names[key], LEFT, y, { baseline: 'top' });
-      doc.setFillColor('#e6e9ed').rect(LEFT + 45, y + 0.6, 85, 2.6, 'F').setFillColor(BLUE).rect(LEFT + 45, y + 0.6, 85 * share, 2.6, 'F');
+      doc.setFillColor('#e6e9ed').rect(LEFT + 60, y + 0.6, 70, 2.6, 'F').setFillColor(BLUE).rect(LEFT + 60, y + 0.6, 70 * share, 2.6, 'F');
       doc.text(`${km(meters)} km · ${Math.round(share * 100)} %`, RIGHT, y, { align: 'right', baseline: 'top' });
       y += 6;
     }
